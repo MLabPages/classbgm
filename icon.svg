@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#357f6b"/>
+      <stop offset="100%" stop-color="#1d4d40"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  <!-- Rounded chalkboard-emerald background -->
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="url(#bg)"/>
+  <!-- Subtle full timer track -->
+  <circle cx="256" cy="256" r="184" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="22"/>
+  <!-- Warm amber timer progress arc (approx. 72% from 12 o'clock) -->
+  <path d="M 256 72 A 184 184 0 1 1 75 288" fill="none" stroke="url(#ring)" stroke-width="22" stroke-linecap="round"/>
+  <!-- Top timer tick -->
+  <circle cx="256" cy="72" r="13" fill="#fef3c7"/>
+  <!-- Bold beamed eighth-note (♫) -->
+  <g fill="#ffffff">
+    <!-- Top beam -->
+    <polygon points="196,158 344,132 344,174 196,200"/>
+    <!-- Left stem -->
+    <rect x="196" y="164" width="28" height="162" rx="10"/>
+    <!-- Right stem -->
+    <rect x="316" y="140" width="28" height="160" rx="10"/>
+    <!-- Left notehead -->
+    <ellipse cx="182" cy="332" rx="44" ry="33" transform="rotate(-18 182 332)"/>
+    <!-- Right notehead -->
+    <ellipse cx="302" cy="306" rx="44" ry="33" transform="rotate(-18 302 306)"/>
+  </g>
+</svg>

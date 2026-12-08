@@ -206,7 +206,7 @@
         </div>
       </div>
 
-      <div id="sceneGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      <div id="sceneGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         <!-- Populated by JS -->
       </div>
     </section>
@@ -536,6 +536,30 @@
           mixer: { melody: 62, rain: 0, breeze: 12, noise: 8, cafe: 38 }
         },
         {
+          id: 'group-fun',
+          name: 'グループワーク（楽しい）',
+          shortDesc: '弾むマリンバとウキウキするポップリズム',
+          activityDefault: 'グループワーク・アイデア出し',
+          icon: 'smile',
+          color: '#f43f5e',
+          style: 'upbeat-pop',
+          bpm: 112,
+          wave: 'triangle',
+          harmonyWave: 'sine',
+          filterHz: 2300,
+          chords: [
+            [261.63, 329.63, 392.00, 587.33], // Cadd9
+            [246.94, 293.66, 392.00, 587.33], // G/B
+            [220.00, 261.63, 329.63, 392.00], // Am7
+            [174.61, 220.00, 261.63, 392.00]  // Fadd9
+          ],
+          bassNotes: [130.81, 123.47, 110.00, 87.31], // C3, B2, A2, F2
+          scale: [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50],
+          melodyDensity: 0.85,
+          rhythmPulse: true,
+          mixer: { melody: 76, rain: 0, breeze: 8, noise: 0, cafe: 22 }
+        },
+        {
           id: 'reading',
           name: '読書・静寂',
           shortDesc: 'やさしい雨音と静かな響き',
@@ -782,11 +806,16 @@
         showToast('音声エンジンをリセットしました');
       }
 
-      function playSpeakerTest() {
+      async function playSpeakerTest() {
         initAudioIfNeeded();
         const ctx = audio.ctx;
+        if (state.selectedSinkId && typeof ctx.setSinkId === 'function') {
+          try {
+            await ctx.setSinkId(state.selectedSinkId);
+          } catch (_) {}
+        }
         if (ctx.state === 'suspended') {
-          ctx.resume().catch(() => {});
+          await ctx.resume().catch(() => {});
         }
         const now = ctx.currentTime;
         const indL = document.getElementById('testIndL');
@@ -851,7 +880,7 @@
         if (!canSetSink || !navigator.mediaDevices || typeof navigator.mediaDevices.enumerateDevices !== 'function') {
           select.disabled = true;
           select.innerHTML = '<option value="">既定のスピーカー（OS設定に従う）</option>';
-          note.textContent = 'このブラウザ環境では出力先の直接切替に対応していません。OSのサウンド設定（Windows右下／Macメニューバー）から教室スピーカーを選んでください。';
+          note.textContent = 'このブラウザ環境では出力先の直接切替に対応していません。Windows の「Win + Ctrl + V」（または右下のスピーカーアイコン）から出力先を選んでください。';
           return;
         }
 
@@ -862,31 +891,53 @@
           select.innerHTML = '<option value="">既定のスピーカー（OS設定に従う）</option>';
 
           let labeledCount = 0;
+          let addedCount = 0;
+          let defaultLabel = '';
           outputs.forEach((dev, idx) => {
-            if (!dev.deviceId || dev.deviceId === 'default') return;
+            if (dev.deviceId === 'default') {
+              if (dev.label) defaultLabel = dev.label;
+              return;
+            }
+            if (!dev.deviceId) return;
             const opt = document.createElement('option');
             opt.value = dev.deviceId;
             if (dev.label) {
               opt.textContent = dev.label;
               labeledCount++;
             } else {
-              opt.textContent = `スピーカー ${idx + 1}`;
+              opt.textContent = `音声出力機器 ${addedCount + 1}`;
             }
             if (dev.deviceId === state.selectedSinkId) {
               opt.selected = true;
             }
             select.appendChild(opt);
+            addedCount++;
           });
 
-          if (outputs.length <= 1 && labeledCount === 0) {
-            note.textContent = 'スピーカー一覧がブラウザの保護機能で非表示の場合は、OSのサウンド設定から教室スピーカーを選択し、「音声エンジンをリセット」を押してください。';
-          } else {
-            note.textContent = '切り替えたあと「テスト音を鳴らす」で教室スピーカーから鳴るか確認できます。';
+          if (defaultLabel && select.options.length > 0) {
+            select.options[0].textContent = `既定のスピーカー（${defaultLabel.replace(/^Default\s*-\s*/i, '')}）`;
           }
-          if (!silent) showToast('スピーカー一覧を更新しました');
+
+          if (addedCount === 0) {
+            let permHint = '';
+            if (navigator.permissions && typeof navigator.permissions.query === 'function') {
+              try {
+                const st = await navigator.permissions.query({ name: 'microphone' });
+                if (st.state === 'denied') {
+                  permHint = '（この画面では権限が拒否されています。通常の Chrome / Edge で開いてお試しください）';
+                }
+              } catch (_) {}
+            }
+            note.textContent = `出力機器が一覧に出ていません${permHint}。上の「機器名を表示」を押すか、アプリ内蔵ブラウザで開いている場合は通常の Chrome / Edge で開いてください。Windows の「Win + Ctrl + V」からも即座に切り替えられます。`;
+          } else if (labeledCount === 0) {
+            note.textContent = `${addedCount}件の出力機器を検出しました。「機器名を表示」を押すとイヤホンやモニターの名前が表示されます。`;
+          } else {
+            note.textContent = `${labeledCount}件の出力機器を認識しました。切り替えたあと「テスト音を鳴らす」で確認できます。`;
+          }
+          if (!silent) showToast(addedCount > 0 ? `出力機器を${addedCount}件検出しました` : 'スピーカー一覧を更新しました');
         } catch (_) {
           select.disabled = true;
-          note.textContent = 'スピーカー一覧を取得できませんでした。OSのサウンド設定から出力先を切り替えてください。';
+          note.textContent = 'スピーカー一覧を取得できませんでした。Windows の「Win + Ctrl + V」など OS のサウンド設定から出力先を切り替えてください。';
         }
       }
 
@@ -904,6 +955,7 @@
       }
 
       async function unlockSpeakerLabels() {
+        const note = document.getElementById('sinkSupportNote');
         if (!navigator.mediaDevices) {
           showToast('このブラウザでは機器一覧の取得に対応していません');
           return;
@@ -926,8 +978,19 @@
             return;
           }
           showToast('OSのサウンド設定から出力先を切り替えてください');
-        } catch (_) {
-          showToast('ブラウザの権限設定により一覧取得が制限されています（OS設定から切替可能です）');
+        } catch (err) {
+          const name = (err && err.name) ? err.name : '';
+          if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+            if (note) {
+              note.textContent = 'マイク入力が見つからないためブラウザの機器名取得を実行できませんでした。Windows の「Win + Ctrl + V」からイヤホン／スピーカーを選び、「音声エンジンをリセット」を押してください。';
+            }
+            showToast('マイク未検出のため一覧解除できません（Win + Ctrl + Vで切替可能）');
+          } else {
+            if (note) {
+              note.textContent = 'ブラウザの権限設定（またはアプリ内蔵ブラウザの制限）により機器一覧の取得がブロックされました。通常の Chrome / Edge で https://classbgm.pages.dev/ を開くか、Windows の「Win + Ctrl + V」から出力先を切り替えてください。';
+            }
+            showToast('権限がブロックされました（Chrome / Edge または Win + Ctrl + V をご利用ください）');
+          }
         }
       }
 
@@ -1091,12 +1154,192 @@
         src.start(now);
       }
 
+      function playMarimbaNote(freq, duration, peakGain, delayOffset = 0) {
+        if (!audio.ctx || !state.isPlaying) return;
+        const ctx = audio.ctx;
+        const now = ctx.currentTime + delayOffset;
+
+        // Warm wooden fundamental + crisp 4th-harmonic mallet ping
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const env = ctx.createGain();
+        const pingEnv = ctx.createGain();
+
+        osc1.type = 'triangle';
+        osc1.frequency.setValueAtTime(freq, now);
+
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(freq * 4, now);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(2800, now);
+        filter.frequency.exponentialRampToValueAtTime(950, now + duration);
+
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(peakGain, now + 0.006);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        pingEnv.gain.setValueAtTime(0.0001, now);
+        pingEnv.gain.linearRampToValueAtTime(peakGain * 0.22, now + 0.004);
+        pingEnv.gain.exponentialRampToValueAtTime(0.0001, now + Math.min(0.07, duration * 0.35));
+
+        osc1.connect(filter);
+        filter.connect(env);
+        env.connect(audio.melodyGain);
+
+        osc2.connect(pingEnv);
+        pingEnv.connect(audio.melodyGain);
+
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + duration + 0.04);
+        osc2.stop(now + Math.min(0.1, duration) + 0.04);
+      }
+
+      function playPluckBass(freq, duration, peakGain, delayOffset = 0) {
+        if (!audio.ctx || !state.isPlaying) return;
+        const ctx = audio.ctx;
+        const now = ctx.currentTime + delayOffset;
+
+        const osc = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const env = ctx.createGain();
+
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(520, now);
+        filter.frequency.exponentialRampToValueAtTime(180, now + duration);
+
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(peakGain, now + 0.012);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        osc.connect(filter);
+        filter.connect(env);
+        env.connect(audio.melodyGain);
+
+        osc.start(now);
+        osc.stop(now + duration + 0.04);
+      }
+
+      function playSoftKick(delayOffset = 0) {
+        if (!audio.ctx || !state.isPlaying) return;
+        const ctx = audio.ctx;
+        const now = ctx.currentTime + delayOffset;
+
+        const osc = ctx.createOscillator();
+        const env = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(132, now);
+        osc.frequency.exponentialRampToValueAtTime(50, now + 0.11);
+
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(0.13, now + 0.008);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+
+        osc.connect(env);
+        env.connect(audio.melodyGain);
+        osc.start(now);
+        osc.stop(now + 0.18);
+      }
+
+      function playWoodClick(freq = 920, delayOffset = 0) {
+        if (!audio.ctx || !state.isPlaying) return;
+        const ctx = audio.ctx;
+        const now = ctx.currentTime + delayOffset;
+
+        const osc = ctx.createOscillator();
+        const env = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.72, now + 0.035);
+
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(0.055, now + 0.003);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+
+        osc.connect(env);
+        env.connect(audio.melodyGain);
+        osc.start(now);
+        osc.stop(now + 0.055);
+      }
+
+      // Cheerful 8th-note melodic phrases (indices into C major pentatonic scale, -1 = rest)
+      const UPBEAT_PHRASES = [
+        [2, -1, 3, 4, -1, 3, 2, -1],
+        [4, -1, 3, 2, -1, 1, 2, 3],
+        [0, 2, -1, 3, 4, -1, 5, -1],
+        [3, -1, 4, 2, -1, 1, 0, -1]
+      ];
+
       function scheduleNextMusicStep() {
         if (!state.isPlaying || !audio.ctx) return;
 
         const scene = getCurrentScene();
         const tempoMult = TEMPO_MULTIPLIER[state.tempoMode] || 1.0;
         const beatMs = (60 / (scene.bpm * tempoMult)) * 1000;
+
+        if (scene.style === 'upbeat-pop') {
+          // 8th-note bouncy pop groove (8 steps per bar, 4-bar cycle)
+          const stepMs = beatMs / 2;
+          const stepSec = stepMs / 1000;
+          const stepInBar = audio.stepIndex % 8;
+          const barIndex = Math.floor(audio.stepIndex / 8) % scene.chords.length;
+          const chord = scene.chords[barIndex];
+          const bassRoot = scene.bassNotes[barIndex];
+
+          // 1. Bouncy pizzicato bass (1, 2&, 3, 4)
+          if (stepInBar === 0 || stepInBar === 4) {
+            playPluckBass(bassRoot, stepSec * 1.8, 0.14);
+          } else if (stepInBar === 3) {
+            playPluckBass(bassRoot * 1.5, stepSec * 1.1, 0.10);
+          } else if (stepInBar === 6) {
+            playPluckBass(bassRoot * 1.25, stepSec * 1.2, 0.09);
+          }
+
+          // 2. Syncopated bright marimba chord comping (1, 2, 3&, 4&)
+          if (stepInBar === 0 || stepInBar === 2 || stepInBar === 5) {
+            const vol = stepInBar === 0 ? 0.048 : 0.036;
+            chord.forEach((freq, idx) => {
+              playMarimbaNote(freq, stepSec * 1.7, vol, idx * 0.018);
+            });
+          } else if (stepInBar === 7 && Math.random() < 0.55) {
+            playMarimbaNote(chord[1], stepSec * 1.1, 0.032, 0);
+            playMarimbaNote(chord[2], stepSec * 1.1, 0.032, 0.018);
+          }
+
+          // 3. Catchy cheerful melody phrase with light playful variations
+          const phraseIdx = (barIndex + Math.floor(audio.stepIndex / 32)) % UPBEAT_PHRASES.length;
+          let noteIdx = UPBEAT_PHRASES[phraseIdx][stepInBar];
+          if (noteIdx >= 0) {
+            if (Math.random() < 0.18) {
+              noteIdx = Math.min(scene.scale.length - 1, Math.max(0, noteIdx + (Math.random() < 0.5 ? 1 : -1)));
+            }
+            const noteFreq = scene.scale[noteIdx];
+            playMarimbaNote(noteFreq, stepSec * 2.1, 0.088, 0.008);
+          } else if (stepInBar === 7 && Math.random() < 0.25) {
+            playMarimbaNote(scene.scale[2], stepSec * 1.2, 0.055, 0.008);
+          }
+
+          // 4. Light classroom-friendly acoustic groove (soft kick + woodblock + shaker)
+          if (stepInBar === 0 || stepInBar === 4 || (stepInBar === 5 && barIndex % 2 === 1)) {
+            playSoftKick();
+          }
+          if (stepInBar === 2 || stepInBar === 6) {
+            playWoodClick(stepInBar === 2 ? 960 : 840);
+          }
+          if (stepInBar % 2 === 1) {
+            playSoftBrush();
+          }
+
+          audio.stepIndex++;
+          clearTimeout(audio.schedulerId);
+          audio.schedulerId = setTimeout(scheduleNextMusicStep, stepMs);
+          return;
+        }
 
         // Every 4 beats, play a warm chord pad
         if (audio.stepIndex % 4 === 0) {
@@ -1461,6 +1704,7 @@
         state.sceneId = sceneId;
         state.mixer = { ...scene.mixer };
         audio.chordIndex = 0;
+        audio.stepIndex = 0;
 
         document.getElementById('currentSceneTitle').textContent = scene.name;
         document.getElementById('currentSceneDesc').textContent = scene.shortDesc;
@@ -1482,6 +1726,8 @@
         if (!state.isPlaying) {
           startPlayback();
         } else {
+          clearTimeout(audio.schedulerId);
+          scheduleNextMusicStep();
           showToast(`「${scene.name}」に切り替えました`);
         }
       }

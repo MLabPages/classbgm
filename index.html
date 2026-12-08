@@ -1,0 +1,1701 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClassBGM — 授業用BGM＆タイマーアプリ</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap');
+
+    :root {
+      --bg-base: #f6f7f4;
+      --bg-card: #ffffff;
+      --accent: #2f6f5e;
+      --accent-soft: #e7f1ee;
+      --text-main: #1f2937;
+      --text-muted: #64748b;
+    }
+
+    body {
+      font-family: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Custom subtle range slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      background: #e2e8f0;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #2f6f5e;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #2f6f5e;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+    }
+
+    .scene-card {
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .scene-card:hover {
+      transform: translateY(-1px);
+    }
+    .scene-card.active {
+      border-color: #2f6f5e;
+      background-color: #f0f7f4;
+      box-shadow: 0 4px 14px -3px rgba(47, 111, 94, 0.18);
+    }
+
+    .duck-active {
+      background-color: #fef3c7 !important;
+      border-color: #f59e0b !important;
+      color: #92400e !important;
+    }
+
+    .projector-overlay {
+      transition: opacity 0.25s ease;
+    }
+
+    @keyframes softPulse {
+      0%, 100% { opacity: 0.7; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.06); }
+    }
+    .playing-dot {
+      animation: softPulse 2.2s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-white/90 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-emerald-800 text-white flex items-center justify-center shadow-sm shrink-0">
+          <i data-lucide="music-2" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-800 leading-tight truncate">ClassBGM</h1>
+          <p class="text-[11px] text-slate-500 hidden sm:block">授業シーンに合わせて使えるブラウザBGM＆タイマー</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnAudioModal" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+          title="スピーカー出力テスト・出力先切替・音声リセット">
+          <i data-lucide="speaker" class="w-4 h-4 text-emerald-700"></i>
+          <span class="hidden sm:inline">スピーカー確認</span>
+        </button>
+        <button id="btnChimeHeader" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+          title="チャイムを鳴らす (ショートカット: C)">
+          <i data-lucide="bell-ring" class="w-4 h-4 text-emerald-700"></i>
+          <span>チャイム</span>
+        </button>
+        <button id="btnProjectorMode" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/80 transition cursor-pointer"
+          title="教室スクリーン向けの大きく見やすい表示に切り替え">
+          <i data-lucide="monitor" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">黒板・画面表示</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-5">
+
+    <!-- Top Player & Visualizer Card -->
+    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+      <div class="p-4 sm:p-6">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <!-- Now Playing Info -->
+          <div class="flex items-center gap-4 min-w-0">
+            <button id="btnPlayToggle" type="button"
+              class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-emerald-700 hover:bg-emerald-800 active:scale-95 text-white flex items-center justify-center shadow-md transition shrink-0 cursor-pointer"
+              aria-label="再生・一時停止">
+              <i id="iconPlay" data-lucide="play" class="w-7 h-7 fill-current ml-0.5"></i>
+              <i id="iconPause" data-lucide="pause" class="w-7 h-7 fill-current hidden"></i>
+            </button>
+
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2 mb-1">
+                <span id="statusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600">
+                  <span id="statusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                  <span id="statusText">停止中</span>
+                </span>
+                <span id="duckBadge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
+                  <i data-lucide="mic" class="w-3 h-3"></i>
+                  お話モード中（小音量）
+                </span>
+              </div>
+              <h2 id="currentSceneTitle" class="text-lg sm:text-xl font-bold text-slate-800 truncate">自習・集中</h2>
+              <p id="currentSceneDesc" class="text-xs sm:text-sm text-slate-500 truncate">穏やかなエレピの和音とやわらかなパッド音</p>
+            </div>
+          </div>
+
+          <!-- Quick Controls: Ducking + Master Volume -->
+          <div class="flex flex-wrap sm:flex-nowrap items-center gap-3 pt-2 md:pt-0 border-t md:border-t-0 border-slate-100">
+            <button id="btnDuckToggle" type="button"
+              class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-sm font-semibold transition cursor-pointer"
+              title="先生が話す間だけBGMの音量をスッと下げます (ショートカット: D)">
+              <i data-lucide="mic" class="w-4 h-4"></i>
+              <span id="duckBtnLabel">お話モード</span>
+            </button>
+
+            <div class="flex items-center gap-2.5 bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2 flex-1 sm:flex-none sm:w-48">
+              <button id="btnMute" type="button" class="text-slate-500 hover:text-slate-800 transition cursor-pointer" aria-label="ミュート切替">
+                <i id="iconVolOn" data-lucide="volume-2" class="w-4 h-4"></i>
+                <i id="iconVolOff" data-lucide="volume-x" class="w-4 h-4 hidden text-rose-600"></i>
+              </button>
+              <input id="masterVolume" type="range" min="0" max="100" value="65" class="w-full" aria-label="マスター音量" />
+              <span id="masterVolLabel" class="text-xs font-semibold text-slate-600 w-8 text-right tabular-nums">65%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Subtle Ambient Visualizer -->
+        <div class="mt-4 relative h-16 sm:h-20 rounded-xl bg-slate-900/[0.03] border border-slate-200/60 overflow-hidden">
+          <canvas id="visualizerCanvas" class="w-full h-full block"></canvas>
+          <div class="absolute bottom-2 right-3 text-[11px] text-slate-400 pointer-events-none select-none hidden sm:block">
+            Space: 再生/停止 ・ D: お話モード ・ C: チャイム
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Scene Presets Grid -->
+    <section>
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-sm font-bold text-slate-700 flex items-center gap-1.5">
+          <i data-lucide="sparkles" class="w-4 h-4 text-emerald-700"></i>
+          授業シーン別プリセット
+        </h3>
+        <div class="flex items-center gap-1.5 text-xs text-slate-500">
+          <span>テンポ:</span>
+          <div class="inline-flex bg-white border border-slate-200 rounded-lg p-0.5">
+            <button type="button" data-tempo="slow" class="tempo-btn px-2 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer">ゆったり</button>
+            <button type="button" data-tempo="normal" class="tempo-btn px-2 py-1 rounded-md text-xs font-semibold bg-emerald-700 text-white transition cursor-pointer">ふつう</button>
+            <button type="button" data-tempo="upbeat" class="tempo-btn px-2 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer">軽快</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="sceneGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- Lower Two-Column Workspace: Classroom Timer + Ambient Sound Mixer -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+      <!-- Left: Classroom Timer (7 cols) -->
+      <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <h3 class="text-sm font-bold text-slate-700 flex items-center gap-1.5">
+              <i data-lucide="timer" class="w-4 h-4 text-emerald-700"></i>
+              授業タイマー
+            </h3>
+            <div class="flex items-center gap-2">
+              <label for="chimeSelect" class="text-xs text-slate-500">チャイム音:</label>
+              <select id="chimeSelect" class="text-xs bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-slate-700 font-medium focus:outline-none focus:border-emerald-600 cursor-pointer">
+                <option value="school">学校チャイム風</option>
+                <option value="gentle">やさしい2音ベル</option>
+                <option value="bowl">シンギングボウル</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Activity Label Input (shown in Projector Mode too) -->
+          <div class="mb-4">
+            <label for="activityInput" class="block text-xs font-medium text-slate-500 mb-1">現在の活動メモ（画面表示に大きく出ます）</label>
+            <input id="activityInput" type="text" value="自習・ワークシート記入タイム"
+              placeholder="例：グループで話し合おう／テスト残り時間"
+              class="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-800 focus:outline-none focus:bg-white focus:border-emerald-600 transition" />
+          </div>
+
+          <!-- Big Countdown Display -->
+          <div class="bg-slate-50 rounded-2xl border border-slate-200/70 p-5 text-center mb-4">
+            <div id="timerDisplay" class="text-5xl sm:text-6xl font-bold tracking-tight text-slate-800 tabular-nums">10:00</div>
+            <!-- Progress Bar -->
+            <div class="mt-4 h-2 w-full bg-slate-200 rounded-full overflow-hidden">
+              <div id="timerProgress" class="h-full bg-emerald-600 rounded-full transition-all duration-300" style="width: 100%;"></div>
+            </div>
+          </div>
+
+          <!-- Quick Presets + Custom Minutes -->
+          <div class="flex flex-wrap items-center gap-2 mb-4">
+            <button type="button" data-min="1" class="timer-preset px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-emerald-50 hover:text-emerald-800 text-slate-700 transition cursor-pointer">1分</button>
+            <button type="button" data-min="3" class="timer-preset px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-emerald-50 hover:text-emerald-800 text-slate-700 transition cursor-pointer">3分</button>
+            <button type="button" data-min="5" class="timer-preset px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-emerald-50 hover:text-emerald-800 text-slate-700 transition cursor-pointer">5分</button>
+            <button type="button" data-min="10" class="timer-preset px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-100 text-emerald-800 transition cursor-pointer">10分</button>
+            <button type="button" data-min="15" class="timer-preset px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-emerald-50 hover:text-emerald-800 text-slate-700 transition cursor-pointer">15分</button>
+            <button type="button" data-min="25" class="timer-preset px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-emerald-50 hover:text-emerald-800 text-slate-700 transition cursor-pointer">25分</button>
+
+            <div class="flex items-center gap-1 ml-auto">
+              <input id="customMinutes" type="number" min="1" max="120" value="10"
+                class="w-16 px-2 py-1.5 rounded-lg border border-slate-200 text-xs text-center font-semibold text-slate-700 focus:outline-none focus:border-emerald-600" aria-label="カスタム分数" />
+              <button id="btnSetCustomMin" type="button"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-white transition cursor-pointer">設定</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Timer Action Row & End Behavior -->
+        <div class="space-y-3 pt-2 border-t border-slate-100">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnTimerStart" type="button"
+              class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+              <i id="iconTimerStart" data-lucide="play" class="w-4 h-4 fill-current"></i>
+              <i id="iconTimerPause" data-lucide="pause" class="w-4 h-4 fill-current hidden"></i>
+              <span id="timerStartLabel">タイマー開始</span>
+            </button>
+            <button id="btnTimerReset" type="button"
+              class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition cursor-pointer">
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+              <span>リセット</span>
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-600">
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input id="chkAutoFade" type="checkbox" checked class="w-4 h-4 accent-emerald-700 rounded cursor-pointer" />
+              <span>終了時にBGMをフェードアウト</span>
+            </label>
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input id="chkEndChime" type="checkbox" checked class="w-4 h-4 accent-emerald-700 rounded cursor-pointer" />
+              <span>終了時にチャイムを鳴らす</span>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Ambient Layer Mixer (5 cols) -->
+      <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-sm font-bold text-slate-700 flex items-center gap-1.5">
+              <i data-lucide="sliders-horizontal" class="w-4 h-4 text-emerald-700"></i>
+              サウンド・ミキサー
+            </h3>
+            <button id="btnResetMixer" type="button"
+              class="text-xs text-emerald-700 hover:text-emerald-900 font-medium transition cursor-pointer">
+              プリセットに戻す
+            </button>
+          </div>
+          <p class="text-xs text-slate-500 mb-4">
+            教室の響きや活動に合わせて、メロディと環境音のバランスを細かく調整できます。
+          </p>
+
+          <div id="mixerContainer" class="space-y-4">
+            <!-- Mixer sliders rendered by JS -->
+          </div>
+        </div>
+
+        <div class="mt-5 pt-4 border-t border-slate-100 bg-emerald-50/60 -mx-5 -mb-5 px-5 py-3.5 rounded-b-2xl">
+          <div class="flex items-start gap-2.5 text-xs text-emerald-900/90 leading-relaxed">
+            <i data-lucide="info" class="w-4 h-4 text-emerald-700 shrink-0 mt-0.5"></i>
+            <p>
+              すべての音はブラウザ内でリアルタイム生成されるため、外部音源の読み込み待ちやループの途切れがなく安定して再生できます。
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-800 text-white text-sm font-medium shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 flex items-center gap-2">
+    <i data-lucide="bell" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toastText">お知らせ</span>
+  </div>
+
+  <!-- Projector / Classroom Fullscreen View Modal -->
+  <div id="projectorModal" class="projector-overlay fixed inset-0 z-50 bg-[#1a2b25] text-white hidden flex-col justify-between p-6 sm:p-12">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <span id="projStatusDot" class="w-3 h-3 rounded-full bg-emerald-400"></span>
+        <span id="projSceneBadge" class="text-sm sm:text-base font-medium text-emerald-200">自習・集中</span>
+      </div>
+      <button id="btnCloseProjector" type="button"
+        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-medium transition cursor-pointer">
+        <i data-lucide="x" class="w-4 h-4"></i>
+        <span>通常画面に戻る</span>
+      </button>
+    </div>
+
+    <div class="flex-1 flex flex-col items-center justify-center text-center max-w-4xl mx-auto w-full my-6">
+      <p id="projActivityLabel" class="text-2xl sm:text-4xl md:text-5xl font-bold text-emerald-100 tracking-wide mb-6">
+        自習・ワークシート記入タイム
+      </p>
+      <div id="projTimerDisplay" class="text-7xl sm:text-8xl md:text-[10rem] font-bold tracking-tight tabular-nums leading-none text-white">
+        10:00
+      </div>
+      <div class="w-full max-w-xl h-3 bg-white/15 rounded-full overflow-hidden mt-8">
+        <div id="projTimerProgress" class="h-full bg-emerald-400 rounded-full transition-all duration-300" style="width: 100%;"></div>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-center gap-3">
+      <button id="btnProjPlay" type="button"
+        class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm sm:text-base transition cursor-pointer">
+        <i data-lucide="music" class="w-5 h-5"></i>
+        <span id="projPlayLabel">BGM 再生 / 停止</span>
+      </button>
+      <button id="btnProjTimer" type="button"
+        class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-sm sm:text-base transition cursor-pointer">
+        <i data-lucide="timer" class="w-5 h-5"></i>
+        <span id="projTimerLabel">タイマー開始 / 一時停止</span>
+      </button>
+      <button id="btnProjDuck" type="button"
+        class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-sm sm:text-base transition cursor-pointer">
+        <i data-lucide="mic" class="w-5 h-5"></i>
+        <span id="projDuckLabel">お話モード</span>
+      </button>
+      <button id="btnProjChime" type="button"
+        class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-sm sm:text-base transition cursor-pointer">
+        <i data-lucide="bell-ring" class="w-5 h-5"></i>
+        <span>チャイム</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Speaker Test & Audio Reset Modal -->
+  <div id="audioModal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
+            <i data-lucide="speaker" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-slate-800">スピーカー確認・音声リセット</h3>
+            <p class="text-[11px] text-slate-500">教室スピーカーから音が出ない時のテストと復旧</p>
+          </div>
+        </div>
+        <button id="btnCloseAudioModal" type="button"
+          class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition cursor-pointer" aria-label="閉じる">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+        <!-- Status + Test Sound -->
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-700">1. スピーカー出力テスト</span>
+            <span id="audioEngineStateBadge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">
+              音声エンジン: 未起動
+            </span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnTestSpeaker" type="button"
+              class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer">
+              <i data-lucide="volume-2" class="w-4 h-4"></i>
+              <span>テスト音を鳴らす（左→右→両方）</span>
+            </button>
+            <div class="flex items-center gap-1.5 text-xs font-bold">
+              <span id="testIndL" class="w-7 h-7 rounded-lg bg-slate-200 text-slate-500 flex items-center justify-center transition">L</span>
+              <span id="testIndR" class="w-7 h-7 rounded-lg bg-slate-200 text-slate-500 flex items-center justify-center transition">R</span>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-500 leading-relaxed">
+            はっきりした確認音が「左→右→両方」の順に鳴ります。授業前の音量・配線チェックに便利です。
+          </p>
+        </div>
+
+        <!-- Output Device Selector -->
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="audioOutputSelect" class="text-xs font-bold text-slate-700">2. 出力先スピーカーの切替</label>
+            <div class="flex items-center gap-2.5">
+              <button id="btnUnlockSpeakers" type="button"
+                class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-800 bg-emerald-100/80 hover:bg-emerald-200/80 px-2 py-0.5 rounded-md transition cursor-pointer"
+                title="複数モニターや外部スピーカーの名前を表示するためにブラウザのデバイス一覧取得を許可します">
+                <i data-lucide="unlock" class="w-3 h-3"></i>
+                <span>機器名を表示</span>
+              </button>
+              <button id="btnRefreshDevices" type="button"
+                class="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 hover:text-emerald-900 transition cursor-pointer">
+                <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                <span>一覧を更新</span>
+              </button>
+            </div>
+          </div>
+          <select id="audioOutputSelect"
+            class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm text-slate-700 focus:outline-none focus:border-emerald-600 cursor-pointer">
+            <option value="">既定のスピーカー（OS設定に従う）</option>
+          </select>
+          <p id="sinkSupportNote" class="text-[11px] text-slate-500 leading-relaxed">
+            Chrome / Edge等ではブラウザから直接スピーカーを切り替えられます。一覧に出ない場合はOSのサウンド設定から選択してください。
+          </p>
+        </div>
+
+        <!-- Audio Engine Reset -->
+        <div class="p-4 rounded-xl bg-amber-50/70 border border-amber-200/80 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-amber-900">3. HDMI抜き差し・スリープ後の音声リセット</span>
+          </div>
+          <p class="text-[11px] text-amber-900/80 leading-relaxed">
+            ケーブルの繋ぎ直しで無音になった場合、タイマーを止めずに音声エンジンだけを再起動して接続し直します。
+          </p>
+          <button id="btnResetAudio" type="button"
+            class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            <span>音声エンジンをリセットして再接続</span>
+          </button>
+        </div>
+
+        <!-- Quick Classroom Checklist -->
+        <div class="text-[11px] text-slate-600 bg-slate-50 rounded-xl p-3.5 border border-slate-200/60 space-y-1">
+          <div class="font-bold text-slate-700 mb-1">教室スピーカーの確認ポイント</div>
+          <div>・Windows右下のスピーカーアイコン / Macメニューバーで出力先が「プロジェクター」に変わっていないか確認</div>
+          <div>・iPad / iPhone の場合は側面の消音モードをOFFにする</div>
+          <div>・教室アンプの入力切替（HDMI / AUX）とプロジェクターのAVミュートを確認</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ==========================================
+      // 1. Scene Definitions & Musical Parameters
+      // ==========================================
+      const SCENES = [
+        {
+          id: 'focus',
+          name: '自習・集中',
+          shortDesc: '穏やかなエレピと温かなパッド',
+          activityDefault: '自習・ワークシート記入タイム',
+          icon: 'book-open-check',
+          color: '#2f6f5e',
+          bpm: 64,
+          wave: 'sine',
+          harmonyWave: 'triangle',
+          filterHz: 1150,
+          chords: [
+            [261.63, 329.63, 392.00, 493.88], // Cmaj7
+            [220.00, 261.63, 329.63, 392.00], // Am7
+            [174.61, 220.00, 261.63, 329.63], // Fmaj7
+            [196.00, 246.94, 293.66, 392.00]  // G6
+          ],
+          scale: [523.25, 587.33, 659.25, 783.99, 880.00],
+          melodyDensity: 0.48,
+          rhythmPulse: false,
+          mixer: { melody: 68, rain: 18, breeze: 10, noise: 12, cafe: 0 }
+        },
+        {
+          id: 'group',
+          name: 'グループワーク',
+          shortDesc: '軽やかなマリンバとカフェの気配',
+          activityDefault: 'グループディスカッション',
+          icon: 'users',
+          color: '#d97706',
+          bpm: 88,
+          wave: 'triangle',
+          harmonyWave: 'sine',
+          filterHz: 1650,
+          chords: [
+            [293.66, 369.99, 440.00, 554.37], // Dmaj7
+            [246.94, 293.66, 369.99, 440.00], // Bm7
+            [196.00, 246.94, 293.66, 369.99], // Gmaj7
+            [220.00, 277.18, 329.63, 392.00]  // A7
+          ],
+          scale: [587.33, 659.25, 739.99, 880.00, 987.77],
+          melodyDensity: 0.65,
+          rhythmPulse: true,
+          mixer: { melody: 62, rain: 0, breeze: 12, noise: 8, cafe: 38 }
+        },
+        {
+          id: 'reading',
+          name: '読書・静寂',
+          shortDesc: 'やさしい雨音と静かな響き',
+          activityDefault: '朝読書・静読タイム',
+          icon: 'cloud-rain',
+          color: '#3b82f6',
+          bpm: 52,
+          wave: 'sine',
+          harmonyWave: 'sine',
+          filterHz: 920,
+          chords: [
+            [220.00, 261.63, 329.63, 392.00], // Am7
+            [174.61, 220.00, 261.63, 329.63], // Fmaj7
+            [261.63, 329.63, 392.00, 493.88], // Cmaj7
+            [196.00, 246.94, 293.66, 329.63]  // G6
+          ],
+          scale: [440.00, 523.25, 587.33, 659.25, 783.99],
+          melodyDensity: 0.30,
+          rhythmPulse: false,
+          mixer: { melody: 42, rain: 58, breeze: 18, noise: 10, cafe: 0 }
+        },
+        {
+          id: 'exam',
+          name: 'テスト・記述',
+          shortDesc: '雑音を包む環境音と最小限の響き',
+          activityDefault: '小テスト・記述問題',
+          icon: 'pen-tool',
+          color: '#475569',
+          bpm: 48,
+          wave: 'sine',
+          harmonyWave: 'sine',
+          filterHz: 750,
+          chords: [
+            [196.00, 246.94, 293.66, 392.00], // G
+            [164.81, 196.00, 246.94, 293.66], // Em7
+            [130.81, 196.00, 246.94, 329.63], // Cmaj7
+            [146.83, 220.00, 293.66, 369.99]  // D
+          ],
+          scale: [392.00, 440.00, 493.88, 587.33],
+          melodyDensity: 0.16,
+          rhythmPulse: false,
+          mixer: { melody: 20, rain: 15, breeze: 32, noise: 48, cafe: 0 }
+        },
+        {
+          id: 'break',
+          name: '休憩・切り替え',
+          shortDesc: '明るいオルゴール調のリフレッシュ音',
+          activityDefault: '休憩・次の授業の準備',
+          icon: 'sun',
+          color: '#ea580c',
+          bpm: 96,
+          wave: 'triangle',
+          harmonyWave: 'sine',
+          filterHz: 2100,
+          chords: [
+            [261.63, 329.63, 392.00, 523.25], // C
+            [196.00, 246.94, 293.66, 392.00], // G
+            [220.00, 261.63, 329.63, 440.00], // Am
+            [174.61, 220.00, 261.63, 349.23]  // F
+          ],
+          scale: [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50],
+          melodyDensity: 0.72,
+          rhythmPulse: false,
+          mixer: { melody: 74, rain: 0, breeze: 22, noise: 0, cafe: 12 }
+        }
+      ];
+
+      const MIXER_TRACKS = [
+        { id: 'melody', label: 'メロディ・和音', icon: 'music' },
+        { id: 'rain',   label: 'やさしい雨音',   icon: 'cloud-rain' },
+        { id: 'breeze', label: 'そよ風・せせらぎ', icon: 'wind' },
+        { id: 'noise',  label: '静寂ブラウンノイズ', icon: 'waves' },
+        { id: 'cafe',   label: '教室・カフェの気配', icon: 'coffee' }
+      ];
+
+      const TEMPO_MULTIPLIER = { slow: 0.8, normal: 1.0, upbeat: 1.2 };
+
+      // ==========================================
+      // 2. Application State
+      // ==========================================
+      const state = {
+        sceneId: 'focus',
+        isPlaying: false,
+        isDucked: false,
+        isMuted: false,
+        masterVolume: 65,
+        tempoMode: 'normal',
+        mixer: { ...SCENES[0].mixer },
+        timerTotalSec: 600,
+        timerRemainingSec: 600,
+        timerRunning: false,
+        autoFadeOnEnd: true,
+        chimeOnEnd: true,
+        chimeType: 'school',
+        activityText: SCENES[0].activityDefault,
+        projectorOpen: false,
+        audioModalOpen: false,
+        selectedSinkId: ''
+      };
+
+      // ==========================================
+      // 3. Web Audio Engine (Zero External Files)
+      // ==========================================
+      const audio = {
+        ctx: null,
+        masterGain: null,
+        duckGain: null,
+        fadeGain: null,
+        compressor: null,
+        analyser: null,
+        melodyGain: null,
+        delayNode: null,
+        delayFeedback: null,
+        ambientNodes: {},
+        schedulerId: null,
+        stepIndex: 0,
+        chordIndex: 0
+      };
+
+      function initAudioIfNeeded() {
+        if (audio.ctx) {
+          if (audio.ctx.state === 'suspended') {
+            audio.ctx.resume();
+          }
+          return;
+        }
+
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        audio.ctx = ctx;
+
+        // Master chain: Compressor -> MasterGain -> DuckGain -> FadeGain -> Analyser -> Destination
+        audio.compressor = ctx.createDynamicsCompressor();
+        audio.compressor.threshold.value = -16;
+        audio.compressor.knee.value = 18;
+        audio.compressor.ratio.value = 4;
+
+        audio.masterGain = ctx.createGain();
+        audio.masterGain.gain.value = state.isMuted ? 0 : (state.masterVolume / 100);
+
+        audio.duckGain = ctx.createGain();
+        audio.duckGain.gain.value = state.isDucked ? 0.16 : 1.0;
+
+        audio.fadeGain = ctx.createGain();
+        audio.fadeGain.gain.value = 0.0001;
+
+        audio.analyser = ctx.createAnalyser();
+        audio.analyser.fftSize = 128;
+        audio.analyser.smoothingTimeConstant = 0.85;
+
+        audio.compressor.connect(audio.masterGain);
+        audio.masterGain.connect(audio.duckGain);
+        audio.duckGain.connect(audio.fadeGain);
+        audio.fadeGain.connect(audio.analyser);
+        audio.analyser.connect(ctx.destination);
+
+        // Melody bus with warm stereo-like echo
+        audio.melodyGain = ctx.createGain();
+        audio.melodyGain.gain.value = state.mixer.melody / 100;
+
+        audio.delayNode = ctx.createDelay(1.0);
+        audio.delayNode.delayTime.value = 0.38;
+        audio.delayFeedback = ctx.createGain();
+        audio.delayFeedback.gain.value = 0.28;
+        const delayFilter = ctx.createBiquadFilter();
+        delayFilter.type = 'lowpass';
+        delayFilter.frequency.value = 1200;
+
+        audio.melodyGain.connect(audio.compressor);
+        audio.melodyGain.connect(audio.delayNode);
+        audio.delayNode.connect(delayFilter);
+        delayFilter.connect(audio.delayFeedback);
+        audio.delayFeedback.connect(audio.delayNode);
+        delayFilter.connect(audio.compressor);
+
+        // Build looping procedural ambient tracks
+        setupAmbientTrack('rain', createPinkNoiseBuffer(ctx, 4), 'bandpass', 1400, 0.7, 0.35);
+        setupAmbientTrack('breeze', createBrownNoiseBuffer(ctx, 5), 'bandpass', 420, 1.2, 0.45, true);
+        setupAmbientTrack('noise', createBrownNoiseBuffer(ctx, 4), 'lowpass', 320, 0.7, 0.42);
+        setupAmbientTrack('cafe', createCafeMurmurBuffer(ctx, 6), 'bandpass', 620, 0.85, 0.38);
+
+        applyMixerVolumes();
+
+        ctx.onstatechange = () => {
+          updateAudioEngineStatusUI();
+          if (state.isPlaying && (ctx.state === 'suspended' || ctx.state === 'interrupted')) {
+            ctx.resume().catch(() => {});
+          }
+        };
+
+        if (state.selectedSinkId && typeof ctx.setSinkId === 'function') {
+          ctx.setSinkId(state.selectedSinkId).catch(() => {});
+        }
+        updateAudioEngineStatusUI();
+      }
+
+      function updateAudioEngineStatusUI() {
+        const badge = document.getElementById('audioEngineStateBadge');
+        if (!badge) return;
+        if (!audio.ctx) {
+          badge.textContent = '音声エンジン: 未起動';
+          badge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-200 text-slate-600';
+        } else if (audio.ctx.state === 'running') {
+          badge.textContent = '音声エンジン: 稼働中';
+          badge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+        } else {
+          badge.textContent = '音声エンジン: 一時停止中';
+          badge.className = 'text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
+        }
+      }
+
+      async function resetAudioEngine() {
+        const wasPlaying = state.isPlaying;
+        clearTimeout(audio.schedulerId);
+
+        if (audio.ctx) {
+          try {
+            Object.values(audio.ambientNodes).forEach((n) => {
+              try { n.src.stop(); } catch (_) {}
+            });
+            await audio.ctx.close();
+          } catch (_) {}
+        }
+
+        audio.ctx = null;
+        audio.masterGain = null;
+        audio.duckGain = null;
+        audio.fadeGain = null;
+        audio.compressor = null;
+        audio.analyser = null;
+        audio.melodyGain = null;
+        audio.delayNode = null;
+        audio.delayFeedback = null;
+        audio.ambientNodes = {};
+        state.isPlaying = false;
+
+        initAudioIfNeeded();
+        if (wasPlaying) {
+          startPlayback();
+        } else {
+          updatePlaybackUI();
+        }
+        updateAudioEngineStatusUI();
+        showToast('音声エンジンをリセットしました');
+      }
+
+      function playSpeakerTest() {
+        initAudioIfNeeded();
+        const ctx = audio.ctx;
+        if (ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+        const now = ctx.currentTime;
+        const indL = document.getElementById('testIndL');
+        const indR = document.getElementById('testIndR');
+
+        const setInd = (lOn, rOn) => {
+          if (!indL || !indR) return;
+          indL.className = lOn
+            ? 'w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center transition scale-105 shadow-sm'
+            : 'w-7 h-7 rounded-lg bg-slate-200 text-slate-500 flex items-center justify-center transition';
+          indR.className = rOn
+            ? 'w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center transition scale-105 shadow-sm'
+            : 'w-7 h-7 rounded-lg bg-slate-200 text-slate-500 flex items-center justify-center transition';
+        };
+
+        const tone = (freq, startOffset, dur, panVal) => {
+          const osc = ctx.createOscillator();
+          const env = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + startOffset);
+
+          const vol = state.isMuted ? 0.25 : Math.max(0.28, (state.masterVolume / 100) * 0.45);
+          env.gain.setValueAtTime(0.0001, now + startOffset);
+          env.gain.linearRampToValueAtTime(vol, now + startOffset + 0.03);
+          env.gain.exponentialRampToValueAtTime(0.0001, now + startOffset + dur);
+
+          osc.connect(env);
+          if (typeof ctx.createStereoPanner === 'function') {
+            const panner = ctx.createStereoPanner();
+            panner.pan.setValueAtTime(panVal, now + startOffset);
+            env.connect(panner);
+            panner.connect(ctx.destination);
+          } else {
+            env.connect(ctx.destination);
+          }
+          osc.start(now + startOffset);
+          osc.stop(now + startOffset + dur + 0.04);
+        };
+
+        // Left -> Right -> Both
+        tone(523.25, 0.0, 0.45, -0.95);
+        setInd(true, false);
+        setTimeout(() => setInd(false, true), 520);
+        tone(659.25, 0.52, 0.45, 0.95);
+        setTimeout(() => setInd(true, true), 1040);
+        tone(523.25, 1.04, 0.7, 0);
+        tone(783.99, 1.04, 0.7, 0);
+        setTimeout(() => setInd(false, false), 1750);
+
+        updateAudioEngineStatusUI();
+        showToast('スピーカーテスト音を再生中（左→右→両方）');
+      }
+
+      async function refreshAudioOutputDevices(silent = false) {
+        const select = document.getElementById('audioOutputSelect');
+        const note = document.getElementById('sinkSupportNote');
+        if (!select || !note) return;
+
+        const canSetSink = (typeof AudioContext !== 'undefined' && typeof AudioContext.prototype.setSinkId === 'function')
+          || (audio.ctx && typeof audio.ctx.setSinkId === 'function');
+
+        if (!canSetSink || !navigator.mediaDevices || typeof navigator.mediaDevices.enumerateDevices !== 'function') {
+          select.disabled = true;
+          select.innerHTML = '<option value="">既定のスピーカー（OS設定に従う）</option>';
+          note.textContent = 'このブラウザ環境では出力先の直接切替に対応していません。OSのサウンド設定（Windows右下／Macメニューバー）から教室スピーカーを選んでください。';
+          return;
+        }
+
+        try {
+          const devices = await navigator.mediaDevices.enumerateDevices();
+          const outputs = devices.filter((d) => d.kind === 'audiooutput');
+          select.disabled = false;
+          select.innerHTML = '<option value="">既定のスピーカー（OS設定に従う）</option>';
+
+          let labeledCount = 0;
+          outputs.forEach((dev, idx) => {
+            if (!dev.deviceId || dev.deviceId === 'default') return;
+            const opt = document.createElement('option');
+            opt.value = dev.deviceId;
+            if (dev.label) {
+              opt.textContent = dev.label;
+              labeledCount++;
+            } else {
+              opt.textContent = `スピーカー ${idx + 1}`;
+            }
+            if (dev.deviceId === state.selectedSinkId) {
+              opt.selected = true;
+            }
+            select.appendChild(opt);
+          });
+
+          if (outputs.length <= 1 && labeledCount === 0) {
+            note.textContent = 'スピーカー一覧がブラウザの保護機能で非表示の場合は、OSのサウンド設定から教室スピーカーを選択し、「音声エンジンをリセット」を押してください。';
+          } else {
+            note.textContent = '切り替えたあと「テスト音を鳴らす」で教室スピーカーから鳴るか確認できます。';
+          }
+          if (!silent) showToast('スピーカー一覧を更新しました');
+        } catch (_) {
+          select.disabled = true;
+          note.textContent = 'スピーカー一覧を取得できませんでした。OSのサウンド設定から出力先を切り替えてください。';
+        }
+      }
+
+      async function applySelectedSinkId(deviceId) {
+        state.selectedSinkId = deviceId || '';
+        initAudioIfNeeded();
+        if (audio.ctx && typeof audio.ctx.setSinkId === 'function') {
+          try {
+            await audio.ctx.setSinkId(state.selectedSinkId);
+            showToast('出力先スピーカーを切り替えました');
+          } catch (_) {
+            showToast('この出力先への切替に失敗しました。OS設定をご確認ください');
+          }
+        }
+      }
+
+      async function unlockSpeakerLabels() {
+        if (!navigator.mediaDevices) {
+          showToast('このブラウザでは機器一覧の取得に対応していません');
+          return;
+        }
+        try {
+          if (typeof navigator.mediaDevices.selectAudioOutput === 'function') {
+            const dev = await navigator.mediaDevices.selectAudioOutput();
+            if (dev && dev.deviceId) {
+              await refreshAudioOutputDevices(true);
+              await applySelectedSinkId(dev.deviceId);
+              const sel = document.getElementById('audioOutputSelect');
+              if (sel) sel.value = dev.deviceId;
+              return;
+            }
+          }
+          if (typeof navigator.mediaDevices.getUserMedia === 'function') {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            stream.getTracks().forEach((t) => t.stop());
+            await refreshAudioOutputDevices(false);
+            return;
+          }
+          showToast('OSのサウンド設定から出力先を切り替えてください');
+        } catch (_) {
+          showToast('ブラウザの権限設定により一覧取得が制限されています（OS設定から切替可能です）');
+        }
+      }
+
+      function createPinkNoiseBuffer(ctx, seconds) {
+        const length = ctx.sampleRate * seconds;
+        const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+        for (let i = 0; i < length; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.99886 * b0 + white * 0.0555179;
+          b1 = 0.99332 * b1 + white * 0.0750759;
+          b2 = 0.96900 * b2 + white * 0.1538520;
+          b3 = 0.86650 * b3 + white * 0.3104856;
+          b4 = 0.55000 * b4 + white * 0.5329522;
+          b5 = -0.7616 * b5 - white * 0.0168980;
+          data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.05;
+          b6 = white * 0.115926;
+        }
+        crossfadeLoopEnds(data);
+        return buffer;
+      }
+
+      function createBrownNoiseBuffer(ctx, seconds) {
+        const length = ctx.sampleRate * seconds;
+        const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        let lastOut = 0;
+        for (let i = 0; i < length; i++) {
+          const white = Math.random() * 2 - 1;
+          data[i] = (lastOut + (0.02 * white)) / 1.02;
+          lastOut = data[i];
+          data[i] *= 1.8;
+        }
+        crossfadeLoopEnds(data);
+        return buffer;
+      }
+
+      function createCafeMurmurBuffer(ctx, seconds) {
+        const length = ctx.sampleRate * seconds;
+        const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        let last = 0;
+        for (let i = 0; i < length; i++) {
+          const white = Math.random() * 2 - 1;
+          const mod = 0.55 + 0.45 * Math.sin((i / ctx.sampleRate) * 1.4) * Math.cos((i / ctx.sampleRate) * 0.63);
+          last = (last * 0.88) + (white * 0.12);
+          data[i] = last * mod * 0.9;
+        }
+        crossfadeLoopEnds(data);
+        return buffer;
+      }
+
+      function crossfadeLoopEnds(data) {
+        const fadeLen = Math.min(2048, Math.floor(data.length / 8));
+        for (let i = 0; i < fadeLen; i++) {
+          const t = i / fadeLen;
+          data[data.length - fadeLen + i] = data[data.length - fadeLen + i] * (1 - t) + data[i] * t;
+        }
+      }
+
+      function setupAmbientTrack(id, buffer, filterType, freq, q, maxGain, withLfo = false) {
+        const ctx = audio.ctx;
+        const src = ctx.createBufferSource();
+        src.buffer = buffer;
+        src.loop = true;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = filterType;
+        filter.frequency.value = freq;
+        filter.Q.value = q;
+
+        if (withLfo) {
+          const lfo = ctx.createOscillator();
+          const lfoGain = ctx.createGain();
+          lfo.frequency.value = 0.12;
+          lfoGain.gain.value = 180;
+          lfo.connect(lfoGain);
+          lfoGain.connect(filter.frequency);
+          lfo.start();
+        }
+
+        const gain = ctx.createGain();
+        gain.gain.value = 0;
+
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(audio.compressor);
+        src.start();
+
+        audio.ambientNodes[id] = { src, filter, gain, maxGain };
+      }
+
+      function applyMixerVolumes() {
+        if (!audio.ctx) return;
+        const now = audio.ctx.currentTime;
+        if (audio.melodyGain) {
+          audio.melodyGain.gain.setTargetAtTime((state.mixer.melody / 100) * 0.9, now, 0.08);
+        }
+        Object.keys(audio.ambientNodes).forEach((id) => {
+          const node = audio.ambientNodes[id];
+          const target = (state.mixer[id] / 100) * node.maxGain;
+          node.gain.gain.setTargetAtTime(target, now, 0.12);
+        });
+      }
+
+      function getCurrentScene() {
+        return SCENES.find((s) => s.id === state.sceneId) || SCENES[0];
+      }
+
+      function playSynthNote(freq, duration, peakGain, waveType, filterHz, delayOffset = 0) {
+        if (!audio.ctx || !state.isPlaying) return;
+        const ctx = audio.ctx;
+        const now = ctx.currentTime + delayOffset;
+
+        const osc = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const env = ctx.createGain();
+
+        osc.type = waveType;
+        osc.frequency.setValueAtTime(freq, now);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(filterHz, now);
+
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(peakGain, now + 0.06);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        osc.connect(filter);
+        filter.connect(env);
+        env.connect(audio.melodyGain);
+
+        osc.start(now);
+        osc.stop(now + duration + 0.05);
+      }
+
+      function playSoftBrush() {
+        if (!audio.ctx || !state.isPlaying) return;
+        const ctx = audio.ctx;
+        const now = ctx.currentTime;
+        const bufSize = Math.floor(ctx.sampleRate * 0.06);
+        const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.28));
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'highpass';
+        filter.frequency.value = 3200;
+
+        const gain = ctx.createGain();
+        gain.gain.value = 0.045;
+
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(audio.melodyGain);
+        src.start(now);
+      }
+
+      function scheduleNextMusicStep() {
+        if (!state.isPlaying || !audio.ctx) return;
+
+        const scene = getCurrentScene();
+        const tempoMult = TEMPO_MULTIPLIER[state.tempoMode] || 1.0;
+        const beatMs = (60 / (scene.bpm * tempoMult)) * 1000;
+
+        // Every 4 beats, play a warm chord pad
+        if (audio.stepIndex % 4 === 0) {
+          const chord = scene.chords[audio.chordIndex % scene.chords.length];
+          const chordDur = (beatMs / 1000) * 4.2;
+          chord.forEach((freq, idx) => {
+            playSynthNote(freq, chordDur, 0.055, scene.harmonyWave, scene.filterHz, idx * 0.045);
+          });
+          audio.chordIndex = (audio.chordIndex + 1) % scene.chords.length;
+        }
+
+        // Gentle pentatonic melody note
+        if (Math.random() < scene.melodyDensity) {
+          const noteFreq = scene.scale[Math.floor(Math.random() * scene.scale.length)];
+          const noteDur = (beatMs / 1000) * (1.8 + Math.random() * 1.4);
+          playSynthNote(noteFreq, noteDur, 0.075, scene.wave, scene.filterHz * 1.2, 0.02);
+        }
+
+        // Optional subtle rhythm pulse for Group Work
+        if (scene.rhythmPulse && audio.stepIndex % 2 === 1) {
+          playSoftBrush();
+        }
+
+        audio.stepIndex++;
+        clearTimeout(audio.schedulerId);
+        audio.schedulerId = setTimeout(scheduleNextMusicStep, beatMs);
+      }
+
+      function startPlayback() {
+        initAudioIfNeeded();
+        if (state.isPlaying) return;
+        state.isPlaying = true;
+        const now = audio.ctx.currentTime;
+        audio.fadeGain.gain.cancelScheduledValues(now);
+        audio.fadeGain.gain.setValueAtTime(Math.max(audio.fadeGain.gain.value, 0.0001), now);
+        audio.fadeGain.gain.linearRampToValueAtTime(1.0, now + 1.1);
+
+        clearTimeout(audio.schedulerId);
+        scheduleNextMusicStep();
+        updatePlaybackUI();
+      }
+
+      function stopPlayback(fadeSeconds = 0.9) {
+        if (!state.isPlaying) return;
+        state.isPlaying = false;
+        clearTimeout(audio.schedulerId);
+        if (audio.ctx && audio.fadeGain) {
+          const now = audio.ctx.currentTime;
+          audio.fadeGain.gain.cancelScheduledValues(now);
+          audio.fadeGain.gain.setValueAtTime(audio.fadeGain.gain.value, now);
+          audio.fadeGain.gain.linearRampToValueAtTime(0.0001, now + fadeSeconds);
+        }
+        updatePlaybackUI();
+      }
+
+      function togglePlayback() {
+        if (state.isPlaying) {
+          stopPlayback(0.8);
+        } else {
+          startPlayback();
+        }
+      }
+
+      function toggleDucking() {
+        state.isDucked = !state.isDucked;
+        if (audio.ctx && audio.duckGain) {
+          const now = audio.ctx.currentTime;
+          audio.duckGain.gain.cancelScheduledValues(now);
+          audio.duckGain.gain.setTargetAtTime(state.isDucked ? 0.16 : 1.0, now, 0.18);
+        }
+        updatePlaybackUI();
+        showToast(state.isDucked ? 'お話モードON（BGMを小音量にしました）' : 'お話モードOFF（元の音量に戻しました）');
+      }
+
+      // Chime synthesizer (always audible even when BGM is paused)
+      function playChime() {
+        initAudioIfNeeded();
+        const ctx = audio.ctx;
+        const now = ctx.currentTime;
+
+        const chimeGain = ctx.createGain();
+        chimeGain.gain.value = state.isMuted ? 0 : Math.max(0.35, (state.masterVolume / 100) * 0.75);
+        chimeGain.connect(ctx.destination);
+
+        const playBell = (freq, startOffset, dur, vol = 0.24) => {
+          const osc1 = ctx.createOscillator();
+          const osc2 = ctx.createOscillator();
+          const env = ctx.createGain();
+
+          osc1.type = 'sine';
+          osc2.type = 'triangle';
+          osc1.frequency.setValueAtTime(freq, now + startOffset);
+          osc2.frequency.setValueAtTime(freq * 2, now + startOffset);
+
+          const harmonicGain = ctx.createGain();
+          harmonicGain.gain.value = 0.14;
+
+          env.gain.setValueAtTime(0.0001, now + startOffset);
+          env.gain.linearRampToValueAtTime(vol, now + startOffset + 0.02);
+          env.gain.exponentialRampToValueAtTime(0.0001, now + startOffset + dur);
+
+          osc1.connect(env);
+          osc2.connect(harmonicGain);
+          harmonicGain.connect(env);
+          env.connect(chimeGain);
+
+          osc1.start(now + startOffset);
+          osc2.start(now + startOffset);
+          osc1.stop(now + startOffset + dur + 0.05);
+          osc2.stop(now + startOffset + dur + 0.05);
+        };
+
+        if (state.chimeType === 'school') {
+          // Classic Japanese classroom chime motif (F5 - D5 - C5 - G4)
+          playBell(698.46, 0.0, 1.3, 0.24);
+          playBell(587.33, 0.55, 1.3, 0.22);
+          playBell(523.25, 1.1, 1.3, 0.22);
+          playBell(392.00, 1.65, 2.0, 0.25);
+        } else if (state.chimeType === 'gentle') {
+          playBell(523.25, 0.0, 1.5, 0.24);
+          playBell(783.99, 0.42, 2.2, 0.24);
+        } else {
+          // Singing bowl resonance
+          playBell(432.00, 0.0, 3.6, 0.22);
+          playBell(648.00, 0.02, 3.0, 0.09);
+        }
+
+        showToast('チャイムを鳴らしました');
+      }
+
+      // ==========================================
+      // 4. Classroom Timer Logic
+      // ==========================================
+      let timerInterval = null;
+
+      function formatTime(totalSec) {
+        const s = Math.max(0, Math.floor(totalSec));
+        const mins = Math.floor(s / 60);
+        const secs = s % 60;
+        return String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+      }
+
+      function updateTimerUI() {
+        const formatted = formatTime(state.timerRemainingSec);
+        const pct = state.timerTotalSec > 0 ? (state.timerRemainingSec / state.timerTotalSec) * 100 : 0;
+
+        document.getElementById('timerDisplay').textContent = formatted;
+        document.getElementById('timerProgress').style.width = pct + '%';
+        document.getElementById('projTimerDisplay').textContent = formatted;
+        document.getElementById('projTimerProgress').style.width = pct + '%';
+
+        const iconStart = document.getElementById('iconTimerStart');
+        const iconPause = document.getElementById('iconTimerPause');
+        const label = document.getElementById('timerStartLabel');
+        const projLabel = document.getElementById('projTimerLabel');
+
+        if (state.timerRunning) {
+          iconStart.classList.add('hidden');
+          iconPause.classList.remove('hidden');
+          label.textContent = '一時停止';
+          projLabel.textContent = 'タイマー一時停止';
+        } else {
+          iconStart.classList.remove('hidden');
+          iconPause.classList.add('hidden');
+          label.textContent = state.timerRemainingSec < state.timerTotalSec && state.timerRemainingSec > 0 ? '再開' : 'タイマー開始';
+          projLabel.textContent = 'タイマー開始';
+        }
+      }
+
+      function setTimerMinutes(minutes) {
+        const clamped = Math.max(1, Math.min(120, Number(minutes) || 10));
+        stopTimer();
+        state.timerTotalSec = clamped * 60;
+        state.timerRemainingSec = clamped * 60;
+        document.getElementById('customMinutes').value = clamped;
+
+        document.querySelectorAll('.timer-preset').forEach((btn) => {
+          const m = Number(btn.dataset.min);
+          if (m === clamped) {
+            btn.classList.add('bg-emerald-100', 'text-emerald-800');
+            btn.classList.remove('bg-slate-100', 'text-slate-700');
+          } else {
+            btn.classList.remove('bg-emerald-100', 'text-emerald-800');
+            btn.classList.add('bg-slate-100', 'text-slate-700');
+          }
+        });
+        updateTimerUI();
+      }
+
+      function startTimer() {
+        if (state.timerRunning) return;
+        if (state.timerRemainingSec <= 0) {
+          state.timerRemainingSec = state.timerTotalSec;
+        }
+        state.timerRunning = true;
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+          state.timerRemainingSec--;
+          if (state.timerRemainingSec <= 0) {
+            state.timerRemainingSec = 0;
+            stopTimer();
+            handleTimerFinished();
+          }
+          updateTimerUI();
+        }, 1000);
+        updateTimerUI();
+      }
+
+      function stopTimer() {
+        state.timerRunning = false;
+        clearInterval(timerInterval);
+        timerInterval = null;
+        updateTimerUI();
+      }
+
+      function toggleTimer() {
+        if (state.timerRunning) {
+          stopTimer();
+        } else {
+          startTimer();
+        }
+      }
+
+      function resetTimer() {
+        stopTimer();
+        state.timerRemainingSec = state.timerTotalSec;
+        updateTimerUI();
+      }
+
+      function handleTimerFinished() {
+        if (state.autoFadeOnEnd && state.isPlaying) {
+          stopPlayback(1.6);
+        }
+        if (state.chimeOnEnd) {
+          setTimeout(() => playChime(), 350);
+        }
+        showToast('時間になりました！');
+      }
+
+      // ==========================================
+      // 5. Visualizer Canvas
+      // ==========================================
+      const canvas = document.getElementById('visualizerCanvas');
+      const canvasCtx = canvas.getContext('2d');
+      let vizPhase = 0;
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        canvasCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawVisualizer() {
+        const w = canvas.parentElement.clientWidth;
+        const h = canvas.parentElement.clientHeight;
+        canvasCtx.clearRect(0, 0, w, h);
+
+        const scene = getCurrentScene();
+        const barCount = 36;
+        const gap = 5;
+        const barW = Math.max(3, (w - gap * (barCount + 1)) / barCount);
+
+        let dataArray = null;
+        if (audio.analyser && state.isPlaying) {
+          dataArray = new Uint8Array(audio.analyser.frequencyBinCount);
+          audio.analyser.getByteFrequencyData(dataArray);
+        }
+
+        vizPhase += state.isPlaying ? 0.045 : 0.015;
+
+        for (let i = 0; i < barCount; i++) {
+          let amp = 0.12 + 0.06 * Math.sin(vizPhase + i * 0.35);
+          if (dataArray && state.isPlaying) {
+            const binIdx = Math.min(dataArray.length - 1, Math.floor((i / barCount) * (dataArray.length * 0.7)));
+            const liveVal = dataArray[binIdx] / 255;
+            amp = Math.max(0.12, liveVal * (state.isDucked ? 0.45 : 0.92) + 0.08 * Math.sin(vizPhase + i * 0.4));
+          }
+          const barH = Math.max(6, amp * (h * 0.78));
+          const x = gap + i * (barW + gap);
+          const y = (h - barH) / 2;
+
+          canvasCtx.fillStyle = state.isPlaying ? scene.color : '#cbd5e1';
+          canvasCtx.globalAlpha = state.isPlaying ? (state.isDucked ? 0.42 : 0.78) : 0.55;
+          canvasCtx.beginPath();
+          canvasCtx.roundRect(x, y, barW, barH, 4);
+          canvasCtx.fill();
+        }
+        canvasCtx.globalAlpha = 1;
+        requestAnimationFrame(drawVisualizer);
+      }
+
+      // ==========================================
+      // 6. UI Rendering & Event Bindings
+      // ==========================================
+      function renderSceneCards() {
+        const grid = document.getElementById('sceneGrid');
+        grid.innerHTML = '';
+
+        SCENES.forEach((scene) => {
+          const isActive = scene.id === state.sceneId;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `scene-card text-left p-3.5 rounded-2xl border bg-white cursor-pointer flex flex-col justify-between gap-2 ${
+            isActive ? 'active border-emerald-700' : 'border-slate-200/80 hover:border-slate-300'
+          }`;
+          btn.innerHTML = `
+            <div class="flex items-center justify-between w-full">
+              <div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background-color: ${scene.color}18; color: ${scene.color};">
+                <i data-lucide="${scene.icon}" class="w-4 h-4"></i>
+              </div>
+              ${isActive ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-700 text-white">選択中</span>' : ''}
+            </div>
+            <div>
+              <div class="text-sm font-bold text-slate-800">${scene.name}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5 leading-snug">${scene.shortDesc}</div>
+            </div>
+          `;
+          btn.addEventListener('click', () => selectScene(scene.id));
+          grid.appendChild(btn);
+        });
+
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function renderMixerSliders() {
+        const container = document.getElementById('mixerContainer');
+        container.innerHTML = '';
+
+        MIXER_TRACKS.forEach((track) => {
+          const val = state.mixer[track.id];
+          const row = document.createElement('div');
+          row.className = 'space-y-1.5';
+          row.innerHTML = `
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-medium text-slate-700 flex items-center gap-1.5">
+                <i data-lucide="${track.icon}" class="w-3.5 h-3.5 text-slate-400"></i>
+                ${track.label}
+              </span>
+              <span id="mixVal_${track.id}" class="font-semibold text-slate-500 tabular-nums">${val}%</span>
+            </div>
+            <input id="mixSlider_${track.id}" type="range" min="0" max="100" value="${val}" class="w-full" aria-label="${track.label}" />
+          `;
+          container.appendChild(row);
+
+          const slider = row.querySelector('input');
+          slider.addEventListener('input', (e) => {
+            const v = Number(e.target.value);
+            state.mixer[track.id] = v;
+            document.getElementById(`mixVal_${track.id}`).textContent = v + '%';
+            applyMixerVolumes();
+          });
+        });
+
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function selectScene(sceneId) {
+        const scene = SCENES.find((s) => s.id === sceneId);
+        if (!scene) return;
+        state.sceneId = sceneId;
+        state.mixer = { ...scene.mixer };
+        audio.chordIndex = 0;
+
+        document.getElementById('currentSceneTitle').textContent = scene.name;
+        document.getElementById('currentSceneDesc').textContent = scene.shortDesc;
+        document.getElementById('projSceneBadge').textContent = scene.name;
+
+        // Update activity label only if user hasn't typed a custom non-default label
+        const actInput = document.getElementById('activityInput');
+        const isAnyDefault = SCENES.some((s) => s.activityDefault === actInput.value.trim());
+        if (isAnyDefault || !actInput.value.trim()) {
+          actInput.value = scene.activityDefault;
+          state.activityText = scene.activityDefault;
+          document.getElementById('projActivityLabel').textContent = scene.activityDefault;
+        }
+
+        renderSceneCards();
+        renderMixerSliders();
+        applyMixerVolumes();
+
+        if (!state.isPlaying) {
+          startPlayback();
+        } else {
+          showToast(`「${scene.name}」に切り替えました`);
+        }
+      }
+
+      function updatePlaybackUI() {
+        const iconPlay = document.getElementById('iconPlay');
+        const iconPause = document.getElementById('iconPause');
+        const statusBadge = document.getElementById('statusBadge');
+        const statusDot = document.getElementById('statusDot');
+        const statusText = document.getElementById('statusText');
+        const duckBadge = document.getElementById('duckBadge');
+        const btnDuck = document.getElementById('btnDuckToggle');
+        const duckBtnLabel = document.getElementById('duckBtnLabel');
+        const projPlayLabel = document.getElementById('projPlayLabel');
+        const projDuckLabel = document.getElementById('projDuckLabel');
+        const projStatusDot = document.getElementById('projStatusDot');
+
+        if (state.isPlaying) {
+          iconPlay.classList.add('hidden');
+          iconPause.classList.remove('hidden');
+          statusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-800';
+          statusDot.className = 'w-2 h-2 rounded-full bg-emerald-500 playing-dot';
+          statusText.textContent = '再生中';
+          projPlayLabel.textContent = 'BGM 一時停止';
+          projStatusDot.className = 'w-3 h-3 rounded-full bg-emerald-400 playing-dot';
+        } else {
+          iconPlay.classList.remove('hidden');
+          iconPause.classList.add('hidden');
+          statusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600';
+          statusDot.className = 'w-2 h-2 rounded-full bg-slate-400';
+          statusText.textContent = '停止中';
+          projPlayLabel.textContent = 'BGM 再生';
+          projStatusDot.className = 'w-3 h-3 rounded-full bg-slate-400';
+        }
+
+        if (state.isDucked) {
+          duckBadge.classList.remove('hidden');
+          btnDuck.classList.add('duck-active');
+          duckBtnLabel.textContent = 'お話中（解除）';
+          projDuckLabel.textContent = 'お話モード解除';
+        } else {
+          duckBadge.classList.add('hidden');
+          btnDuck.classList.remove('duck-active');
+          duckBtnLabel.textContent = 'お話モード';
+          projDuckLabel.textContent = 'お話モード';
+        }
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        document.getElementById('toastText').textContent = msg;
+        toast.classList.remove('opacity-0');
+        toast.classList.add('opacity-100');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove('opacity-100');
+          toast.classList.add('opacity-0');
+        }, 2300);
+      }
+
+      // Bind Controls
+      const audioModal = document.getElementById('audioModal');
+      function openAudioModal() {
+        state.audioModalOpen = true;
+        audioModal.classList.remove('hidden');
+        audioModal.classList.add('flex');
+        updateAudioEngineStatusUI();
+        refreshAudioOutputDevices(true);
+      }
+      function closeAudioModal() {
+        state.audioModalOpen = false;
+        audioModal.classList.add('hidden');
+        audioModal.classList.remove('flex');
+      }
+
+      document.getElementById('btnAudioModal').addEventListener('click', openAudioModal);
+      document.getElementById('btnCloseAudioModal').addEventListener('click', closeAudioModal);
+      audioModal.addEventListener('click', (e) => {
+        if (e.target === audioModal) closeAudioModal();
+      });
+      document.getElementById('btnTestSpeaker').addEventListener('click', playSpeakerTest);
+      document.getElementById('btnResetAudio').addEventListener('click', resetAudioEngine);
+      document.getElementById('btnUnlockSpeakers').addEventListener('click', unlockSpeakerLabels);
+      document.getElementById('btnRefreshDevices').addEventListener('click', () => refreshAudioOutputDevices(false));
+      document.getElementById('audioOutputSelect').addEventListener('change', (e) => {
+        applySelectedSinkId(e.target.value);
+      });
+
+      if (navigator.mediaDevices && typeof navigator.mediaDevices.addEventListener === 'function') {
+        navigator.mediaDevices.addEventListener('devicechange', () => {
+          refreshAudioOutputDevices(true);
+          if (state.isPlaying && audio.ctx && audio.ctx.state !== 'running') {
+            audio.ctx.resume().catch(() => {});
+          }
+          showToast('音声機器の接続変更を検知しました');
+        });
+      }
+
+      document.getElementById('btnPlayToggle').addEventListener('click', togglePlayback);
+      document.getElementById('btnDuckToggle').addEventListener('click', toggleDucking);
+      document.getElementById('btnChimeHeader').addEventListener('click', playChime);
+
+      document.getElementById('masterVolume').addEventListener('input', (e) => {
+        state.masterVolume = Number(e.target.value);
+        state.isMuted = state.masterVolume === 0;
+        document.getElementById('masterVolLabel').textContent = state.masterVolume + '%';
+        document.getElementById('iconVolOn').classList.toggle('hidden', state.isMuted);
+        document.getElementById('iconVolOff').classList.toggle('hidden', !state.isMuted);
+        if (audio.ctx && audio.masterGain) {
+          audio.masterGain.gain.setTargetAtTime(state.isMuted ? 0 : state.masterVolume / 100, audio.ctx.currentTime, 0.05);
+        }
+      });
+
+      document.getElementById('btnMute').addEventListener('click', () => {
+        state.isMuted = !state.isMuted;
+        document.getElementById('iconVolOn').classList.toggle('hidden', state.isMuted);
+        document.getElementById('iconVolOff').classList.toggle('hidden', !state.isMuted);
+        if (audio.ctx && audio.masterGain) {
+          audio.masterGain.gain.setTargetAtTime(state.isMuted ? 0 : state.masterVolume / 100, audio.ctx.currentTime, 0.05);
+        }
+      });
+
+      document.querySelectorAll('.tempo-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.tempoMode = btn.dataset.tempo;
+          document.querySelectorAll('.tempo-btn').forEach((b) => {
+            const active = b.dataset.tempo === state.tempoMode;
+            b.className = active
+              ? 'tempo-btn px-2 py-1 rounded-md text-xs font-semibold bg-emerald-700 text-white transition cursor-pointer'
+              : 'tempo-btn px-2 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer';
+          });
+        });
+      });
+
+      document.getElementById('btnResetMixer').addEventListener('click', () => {
+        const scene = getCurrentScene();
+        state.mixer = { ...scene.mixer };
+        renderMixerSliders();
+        applyMixerVolumes();
+        showToast('ミキサーをプリセット初期値に戻しました');
+      });
+
+      // Timer bindings
+      document.querySelectorAll('.timer-preset').forEach((btn) => {
+        btn.addEventListener('click', () => setTimerMinutes(Number(btn.dataset.min)));
+      });
+      document.getElementById('btnSetCustomMin').addEventListener('click', () => {
+        setTimerMinutes(document.getElementById('customMinutes').value);
+      });
+      document.getElementById('btnTimerStart').addEventListener('click', toggleTimer);
+      document.getElementById('btnTimerReset').addEventListener('click', resetTimer);
+      document.getElementById('chkAutoFade').addEventListener('change', (e) => {
+        state.autoFadeOnEnd = e.target.checked;
+      });
+      document.getElementById('chkEndChime').addEventListener('change', (e) => {
+        state.chimeOnEnd = e.target.checked;
+      });
+      document.getElementById('chimeSelect').addEventListener('change', (e) => {
+        state.chimeType = e.target.value;
+      });
+      document.getElementById('activityInput').addEventListener('input', (e) => {
+        state.activityText = e.target.value;
+        document.getElementById('projActivityLabel').textContent = state.activityText || getCurrentScene().name;
+      });
+
+      // Projector Modal bindings
+      const projectorModal = document.getElementById('projectorModal');
+      document.getElementById('btnProjectorMode').addEventListener('click', () => {
+        state.projectorOpen = true;
+        document.getElementById('projActivityLabel').textContent = state.activityText || getCurrentScene().name;
+        projectorModal.classList.remove('hidden');
+        projectorModal.classList.add('flex');
+      });
+      document.getElementById('btnCloseProjector').addEventListener('click', () => {
+        state.projectorOpen = false;
+        projectorModal.classList.add('hidden');
+        projectorModal.classList.remove('flex');
+      });
+      document.getElementById('btnProjPlay').addEventListener('click', togglePlayback);
+      document.getElementById('btnProjTimer').addEventListener('click', toggleTimer);
+      document.getElementById('btnProjDuck').addEventListener('click', toggleDucking);
+      document.getElementById('btnProjChime').addEventListener('click', playChime);
+
+      // Keyboard Shortcuts (ignored while typing in inputs)
+      window.addEventListener('keydown', (e) => {
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          togglePlayback();
+        } else if (e.key === 'd' || e.key === 'D') {
+          toggleDucking();
+        } else if (e.key === 'c' || e.key === 'C') {
+          playChime();
+        } else if (e.key === 'Escape' && state.audioModalOpen) {
+          closeAudioModal();
+        } else if (e.key === 'Escape' && state.projectorOpen) {
+          state.projectorOpen = false;
+          projectorModal.classList.add('hidden');
+          projectorModal.classList.remove('flex');
+        }
+      });
+
+      // Init
+      window.addEventListener('resize', resizeCanvas);
+      renderSceneCards();
+      renderMixerSliders();
+      updatePlaybackUI();
+      updateTimerUI();
+      resizeCanvas();
+      drawVisualizer();
+      if (window.lucide) lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>

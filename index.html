@@ -218,6 +218,22 @@
       <div id="sceneGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         <!-- Populated by JS -->
       </div>
+
+      <!-- Melody Pattern Selector -->
+      <div class="mt-3 flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200/80 rounded-xl px-3.5 py-2.5 shadow-sm">
+        <div class="flex items-center gap-1.5 text-xs font-bold text-slate-700">
+          <i data-lucide="music-2" class="w-3.5 h-3.5 text-emerald-700"></i>
+          <span>メロディ・パターン</span>
+        </div>
+        <div id="melodyPatternGroup" class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-pattern="auto" class="pattern-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-700 text-white transition cursor-pointer">おまかせ変化</button>
+          <button type="button" data-pattern="gentle" class="pattern-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">やさしい波</button>
+          <button type="button" data-pattern="arpeggio" class="pattern-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">きらめき分散</button>
+          <button type="button" data-pattern="bouncy" class="pattern-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">はずむリズム</button>
+          <button type="button" data-pattern="call" class="pattern-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">かけあい風</button>
+          <button type="button" data-pattern="minimal" class="pattern-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">しずく・余白</button>
+        </div>
+      </div>
     </section>
 
     <!-- Lower Two-Column Workspace: Classroom Timer + Ambient Sound Mixer -->
@@ -656,6 +672,7 @@
         isMuted: false,
         masterVolume: 65,
         tempoMode: 'normal',
+        melodyPattern: 'auto',
         mixer: { ...SCENES[0].mixer },
         timerTotalSec: 600,
         timerRemainingSec: 600,
@@ -1276,13 +1293,66 @@
         osc.stop(now + 0.055);
       }
 
-      // Cheerful 8th-note melodic phrases (indices into C major pentatonic scale, -1 = rest)
-      const UPBEAT_PHRASES = [
-        [2, -1, 3, 4, -1, 3, 2, -1],
-        [4, -1, 3, 2, -1, 1, 2, 3],
-        [0, 2, -1, 3, 4, -1, 5, -1],
-        [3, -1, 4, 2, -1, 1, 0, -1]
-      ];
+      // Structured 8th-note melodic phrase banks (indices into scene.scale, -1 = rest)
+      const MELODY_PATTERN_LABELS = {
+        auto: 'おまかせ変化',
+        gentle: 'やさしい波',
+        arpeggio: 'きらめき分散',
+        bouncy: 'はずむリズム',
+        call: 'かけあい風',
+        minimal: 'しずく・余白'
+      };
+
+      const MELODY_BANKS = {
+        gentle: [
+          [0, -1, 1, 2, -1, 3, 2, 1],
+          [2, -1, 3, 4, -1, 3, 2, -1],
+          [1, -1, 2, 3, -1, 2, 1, 0],
+          [2, -1, 1, 0, -1, 1, 2, -1]
+        ],
+        arpeggio: [
+          [0, 1, 2, 3, 4, 3, 2, 1],
+          [0, 2, 4, 5, 4, 2, 3, 1],
+          [1, 2, 3, 4, 5, 4, 3, 2],
+          [0, 2, 3, 4, 2, 3, 1, 0]
+        ],
+        bouncy: [
+          [2, -1, 3, 4, -1, 3, 2, -1],
+          [4, -1, 3, 2, -1, 1, 2, 3],
+          [0, 2, -1, 3, 4, -1, 5, -1],
+          [3, -1, 4, 2, -1, 1, 0, 2]
+        ],
+        call: [
+          [0, 2, 3, -1, 3, 4, 5, -1],
+          [2, 1, 0, -1, 4, 3, 2, -1],
+          [1, 2, 4, -1, 5, 4, 3, -1],
+          [2, 3, 2, -1, 4, 2, 0, -1]
+        ],
+        minimal: [
+          [2, -1, -1, -1, 4, -1, -1, -1],
+          [-1, -1, 3, -1, -1, -1, 1, -1],
+          [0, -1, -1, -1, 3, -1, -1, -1],
+          [-1, -1, 2, -1, -1, -1, 0, -1]
+        ]
+      };
+
+      function resolveActivePattern(scene, totalBarCount) {
+        if (state.melodyPattern !== 'auto' && MELODY_BANKS[state.melodyPattern]) {
+          return state.melodyPattern;
+        }
+        // Smoothly evolve across 4-bar sections in auto mode
+        const section = Math.floor(totalBarCount / 4);
+        if (scene.style === 'upbeat-pop') {
+          const cycle = ['bouncy', 'arpeggio', 'call', 'gentle'];
+          return cycle[section % cycle.length];
+        }
+        if (scene.id === 'exam' || scene.id === 'reading') {
+          const cycle = ['gentle', 'minimal', 'arpeggio', 'minimal'];
+          return cycle[section % cycle.length];
+        }
+        const cycle = ['gentle', 'arpeggio', 'call', 'bouncy'];
+        return cycle[section % cycle.length];
+      }
 
       function scheduleNextMusicStep() {
         if (!state.isPlaying || !audio.ctx) return;
@@ -1290,13 +1360,16 @@
         const scene = getCurrentScene();
         const tempoMult = TEMPO_MULTIPLIER[state.tempoMode] || 1.0;
         const beatMs = (60 / (scene.bpm * tempoMult)) * 1000;
+        const stepMs = beatMs / 2; // 8th-note resolution for expressive patterns
+        const stepSec = stepMs / 1000;
+        const stepInBar = audio.stepIndex % 8;
+        const totalBarCount = Math.floor(audio.stepIndex / 8);
+        const barIndex = totalBarCount % scene.chords.length;
+        const activePattern = resolveActivePattern(scene, totalBarCount);
+        const phraseBank = MELODY_BANKS[activePattern] || MELODY_BANKS.gentle;
+        const phrase = phraseBank[barIndex % phraseBank.length];
 
         if (scene.style === 'upbeat-pop') {
-          // 8th-note bouncy pop groove (8 steps per bar, 4-bar cycle)
-          const stepMs = beatMs / 2;
-          const stepSec = stepMs / 1000;
-          const stepInBar = audio.stepIndex % 8;
-          const barIndex = Math.floor(audio.stepIndex / 8) % scene.chords.length;
           const chord = scene.chords[barIndex];
           const bassRoot = scene.bassNotes[barIndex];
 
@@ -1320,17 +1393,23 @@
             playMarimbaNote(chord[2], stepSec * 1.1, 0.032, 0.018);
           }
 
-          // 3. Catchy cheerful melody phrase with light playful variations
-          const phraseIdx = (barIndex + Math.floor(audio.stepIndex / 32)) % UPBEAT_PHRASES.length;
-          let noteIdx = UPBEAT_PHRASES[phraseIdx][stepInBar];
+          // 3. Pattern-driven cheerful melody phrase
+          let noteIdx = phrase[stepInBar];
           if (noteIdx >= 0) {
-            if (Math.random() < 0.18) {
+            noteIdx = noteIdx % scene.scale.length;
+            if (Math.random() < 0.14) {
               noteIdx = Math.min(scene.scale.length - 1, Math.max(0, noteIdx + (Math.random() < 0.5 ? 1 : -1)));
             }
-            const noteFreq = scene.scale[noteIdx];
-            playMarimbaNote(noteFreq, stepSec * 2.1, 0.088, 0.008);
-          } else if (stepInBar === 7 && Math.random() < 0.25) {
-            playMarimbaNote(scene.scale[2], stepSec * 1.2, 0.055, 0.008);
+            let noteFreq = scene.scale[noteIdx];
+            // Call-and-response answers slightly higher in second half of bar
+            if (activePattern === 'call' && stepInBar >= 4 && noteFreq < 900) {
+              noteFreq *= 1.5;
+            }
+            const noteDur = activePattern === 'arpeggio' ? stepSec * 1.65 : stepSec * 2.15;
+            const noteVol = activePattern === 'minimal' ? 0.078 : 0.088;
+            playMarimbaNote(noteFreq, noteDur, noteVol, 0.008);
+          } else if (activePattern === 'bouncy' && stepInBar === 7 && Math.random() < 0.25) {
+            playMarimbaNote(scene.scale[2 % scene.scale.length], stepSec * 1.2, 0.055, 0.008);
           }
 
           // 4. Light classroom-friendly acoustic groove (soft kick + woodblock + shaker)
@@ -1350,31 +1429,47 @@
           return;
         }
 
-        // Every 4 beats, play a warm chord pad
-        if (audio.stepIndex % 4 === 0) {
-          const chord = scene.chords[audio.chordIndex % scene.chords.length];
+        // Standard classroom scenes: warm chord pad every 4 beats (stepInBar === 0)
+        if (stepInBar === 0) {
+          const chord = scene.chords[barIndex];
           const chordDur = (beatMs / 1000) * 4.2;
           chord.forEach((freq, idx) => {
             playSynthNote(freq, chordDur, 0.055, scene.harmonyWave, scene.filterHz, idx * 0.045);
           });
-          audio.chordIndex = (audio.chordIndex + 1) % scene.chords.length;
+          audio.chordIndex = (barIndex + 1) % scene.chords.length;
         }
 
-        // Gentle pentatonic melody note
-        if (Math.random() < scene.melodyDensity) {
-          const noteFreq = scene.scale[Math.floor(Math.random() * scene.scale.length)];
-          const noteDur = (beatMs / 1000) * (1.8 + Math.random() * 1.4);
-          playSynthNote(noteFreq, noteDur, 0.075, scene.wave, scene.filterHz * 1.2, 0.02);
+        // Pattern-driven melodic motif adapted to each scene's character & density
+        let noteIdx = phrase[stepInBar];
+        const playProb = activePattern === 'minimal'
+          ? 0.92
+          : Math.min(0.95, scene.melodyDensity + (activePattern === 'arpeggio' ? 0.25 : 0.22));
+        if (noteIdx >= 0 && Math.random() < playProb) {
+          noteIdx = noteIdx % scene.scale.length;
+          if (Math.random() < 0.12) {
+            noteIdx = Math.min(scene.scale.length - 1, Math.max(0, noteIdx + (Math.random() < 0.5 ? 1 : -1)));
+          }
+          let noteFreq = scene.scale[noteIdx];
+          if (activePattern === 'call' && stepInBar >= 4 && noteFreq < 880) {
+            // Soft high bell-like answer voice
+            playMarimbaNote(noteFreq * 1.25, stepSec * 2.4, 0.052, 0.015);
+          } else if (activePattern === 'bouncy' || activePattern === 'arpeggio') {
+            const noteDur = activePattern === 'arpeggio' ? stepSec * 2.2 : stepSec * 1.85;
+            playMarimbaNote(noteFreq, noteDur, 0.064, 0.012);
+          } else {
+            const noteDur = (beatMs / 1000) * (activePattern === 'minimal' ? 2.8 : 1.9);
+            playSynthNote(noteFreq, noteDur, 0.072, scene.wave, scene.filterHz * 1.2, 0.02);
+          }
         }
 
-        // Optional subtle rhythm pulse for Group Work
-        if (scene.rhythmPulse && audio.stepIndex % 2 === 1) {
+        // Optional subtle rhythm pulse for Group Work (beats 2 & 4)
+        if (scene.rhythmPulse && (stepInBar === 2 || stepInBar === 6)) {
           playSoftBrush();
         }
 
         audio.stepIndex++;
         clearTimeout(audio.schedulerId);
-        audio.schedulerId = setTimeout(scheduleNextMusicStep, beatMs);
+        audio.schedulerId = setTimeout(scheduleNextMusicStep, stepMs);
       }
 
       function startPlayback() {
@@ -1869,6 +1964,19 @@
               ? 'tempo-btn px-2 py-1 rounded-md text-xs font-semibold bg-emerald-700 text-white transition cursor-pointer'
               : 'tempo-btn px-2 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer';
           });
+        });
+      });
+
+      document.querySelectorAll('.pattern-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.melodyPattern = btn.dataset.pattern;
+          document.querySelectorAll('.pattern-btn').forEach((b) => {
+            const active = b.dataset.pattern === state.melodyPattern;
+            b.className = active
+              ? 'pattern-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-700 text-white transition cursor-pointer'
+              : 'pattern-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer';
+          });
+          showToast(`メロディ・パターン: ${MELODY_PATTERN_LABELS[state.melodyPattern] || state.melodyPattern}`);
         });
       });
 

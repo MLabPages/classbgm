@@ -263,13 +263,18 @@
               <i data-lucide="timer" class="w-4 h-4 text-emerald-700"></i>
               授業タイマー
             </h3>
-            <div class="flex items-center gap-2">
-              <label for="chimeSelect" class="text-xs text-slate-500">チャイム音:</label>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <label for="chimeSelect" class="text-xs text-slate-500">チャイム:</label>
               <select id="chimeSelect" class="text-xs bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-slate-700 font-medium focus:outline-none focus:border-emerald-600 cursor-pointer">
                 <option value="school">学校チャイム風</option>
                 <option value="clear">はっきりベル（注目用）</option>
                 <option value="gentle">やさしい2音ベル</option>
                 <option value="bowl">シンギングボウル</option>
+              </select>
+              <select id="chimeRepeatSelect" aria-label="チャイム回数" class="text-xs bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 text-slate-700 font-medium focus:outline-none focus:border-emerald-600 cursor-pointer">
+                <option value="1">1回</option>
+                <option value="2" selected>2回</option>
+                <option value="3">3回</option>
               </select>
             </div>
           </div>
@@ -697,6 +702,7 @@
         autoFadeOnEnd: true,
         chimeOnEnd: true,
         chimeType: 'school',
+        chimeRepeat: 2,
         activityText: SCENES[0].activityDefault,
         projectorOpen: false,
         audioModalOpen: false,
@@ -2292,8 +2298,9 @@
         showToast(state.isDucked ? 'お話モードON（BGMを小音量にしました）' : 'お話モードOFF（元の音量に戻しました）');
       }
 
-      // Chime synthesizer (always audible, auto-ducks BGM so it cuts clearly through classroom noise)
+      // Chime synthesizer (always audible, supports 1-3 repeats and auto-ducks BGM throughout)
       let chimeDuckRestoreTimer = null;
+      let activeChimeBus = null;
 
       function playChime() {
         initAudioIfNeeded();
@@ -2303,8 +2310,25 @@
         }
         const now = ctx.currentTime;
 
-        // Automatically duck BGM during the chime so it never gets buried
-        const chimeHoldMs = state.chimeType === 'school' ? 3600 : (state.chimeType === 'bowl' ? 3800 : 2700);
+        // Cleanly fade out any previous chime if re-triggered while ringing
+        if (activeChimeBus) {
+          try {
+            activeChimeBus.gain.cancelScheduledValues(now);
+            activeChimeBus.gain.setTargetAtTime(0.0001, now, 0.03);
+          } catch (_) {}
+        }
+
+        const repeatCount = Math.max(1, Math.min(3, Number(state.chimeRepeat) || 2));
+        const timingMap = {
+          school: { intervalSec: 2.7, singleHoldSec: 3.5 },
+          clear:  { intervalSec: 1.55, singleHoldSec: 2.4 },
+          gentle: { intervalSec: 1.75, singleHoldSec: 2.5 },
+          bowl:   { intervalSec: 2.5, singleHoldSec: 3.6 }
+        };
+        const timing = timingMap[state.chimeType] || timingMap.school;
+        const totalHoldMs = Math.round(((repeatCount - 1) * timing.intervalSec + timing.singleHoldSec) * 1000);
+
+        // Automatically duck BGM across all chime repeats so it never gets buried
         if (audio.duckGain) {
           audio.duckGain.gain.cancelScheduledValues(now);
           audio.duckGain.gain.setTargetAtTime(0.08, now, 0.05);
@@ -2315,7 +2339,7 @@
               audio.duckGain.gain.cancelScheduledValues(t);
               audio.duckGain.gain.setTargetAtTime(state.isDucked ? 0.16 : 1.0, t, 0.25);
             }
-          }, chimeHoldMs);
+          }, totalHoldMs);
         }
 
         // Dedicated chime bus with soft limiter so it stays loud, crisp, and clip-free
@@ -2330,6 +2354,7 @@
         chimeGain.gain.value = state.isMuted ? 0 : Math.max(0.75, (state.masterVolume / 100) * 1.18);
         chimeGain.connect(chimeLimiter);
         chimeLimiter.connect(ctx.destination);
+        activeChimeBus = chimeGain;
 
         const playBell = (freq, startOffset, dur, vol = 0.42, brightness = 1.0) => {
           const t0 = now + startOffset;
@@ -2385,28 +2410,31 @@
           strike.stop(t0 + 0.12);
         };
 
-        if (state.chimeType === 'school') {
-          // Classic Japanese classroom chime motif (F5 - D5 - C5 - G4) with clear bell brilliance
-          playBell(698.46, 0.0, 1.45, 0.44, 1.1);
-          playBell(587.33, 0.52, 1.45, 0.42, 1.1);
-          playBell(523.25, 1.04, 1.45, 0.42, 1.1);
-          playBell(392.00, 1.56, 2.2, 0.46, 1.15);
-        } else if (state.chimeType === 'clear') {
-          // High-clarity attention desk-bell (C6 - E6 - G6) designed to cut through lively group work
-          playBell(1046.50, 0.0, 1.3, 0.44, 1.25);
-          playBell(1318.51, 0.26, 1.4, 0.44, 1.25);
-          playBell(1567.98, 0.54, 2.0, 0.48, 1.3);
-        } else if (state.chimeType === 'gentle') {
-          playBell(587.33, 0.0, 1.6, 0.42, 0.95);
-          playBell(880.00, 0.38, 2.2, 0.44, 1.0);
-        } else {
-          // Singing bowl resonance with rich harmonic shimmer
-          playBell(432.00, 0.0, 3.6, 0.42, 0.85);
-          playBell(648.00, 0.03, 3.1, 0.22, 0.9);
-          playBell(864.00, 0.06, 2.4, 0.14, 0.9);
+        for (let r = 0; r < repeatCount; r++) {
+          const base = r * timing.intervalSec;
+          if (state.chimeType === 'school') {
+            // Classic Japanese classroom chime motif (F5 - D5 - C5 - G4)
+            playBell(698.46, base + 0.0, 1.45, 0.44, 1.1);
+            playBell(587.33, base + 0.52, 1.45, 0.42, 1.1);
+            playBell(523.25, base + 1.04, 1.45, 0.42, 1.1);
+            playBell(392.00, base + 1.56, 2.2, 0.46, 1.15);
+          } else if (state.chimeType === 'clear') {
+            // High-clarity attention desk-bell (C6 - E6 - G6)
+            playBell(1046.50, base + 0.0, 1.2, 0.44, 1.25);
+            playBell(1318.51, base + 0.24, 1.3, 0.44, 1.25);
+            playBell(1567.98, base + 0.50, 1.8, 0.48, 1.3);
+          } else if (state.chimeType === 'gentle') {
+            playBell(587.33, base + 0.0, 1.5, 0.42, 0.95);
+            playBell(880.00, base + 0.38, 2.0, 0.44, 1.0);
+          } else {
+            // Singing bowl resonance with rich harmonic shimmer
+            playBell(432.00, base + 0.0, 3.2, 0.42, 0.85);
+            playBell(648.00, base + 0.03, 2.8, 0.22, 0.9);
+            playBell(864.00, base + 0.06, 2.2, 0.14, 0.9);
+          }
         }
 
-        showToast('チャイムを鳴らしました');
+        showToast(repeatCount > 1 ? `チャイムを鳴らしました（${repeatCount}回）` : 'チャイムを鳴らしました');
       }
 
       // ==========================================
@@ -2858,6 +2886,9 @@
       });
       document.getElementById('chimeSelect').addEventListener('change', (e) => {
         state.chimeType = e.target.value;
+      });
+      document.getElementById('chimeRepeatSelect').addEventListener('change', (e) => {
+        state.chimeRepeat = Number(e.target.value) || 2;
       });
       document.getElementById('activityInput').addEventListener('input', (e) => {
         state.activityText = e.target.value;

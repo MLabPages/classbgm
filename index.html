@@ -220,19 +220,34 @@
       </div>
 
       <!-- Melody Song Selector -->
-      <div class="mt-3 flex flex-wrap items-center justify-between gap-2 bg-white border border-slate-200/80 rounded-xl px-3.5 py-2.5 shadow-sm">
-        <div class="flex items-center gap-1.5 text-xs font-bold text-slate-700">
-          <i data-lucide="music-2" class="w-3.5 h-3.5 text-emerald-700"></i>
-          <span>メロディ（曲）</span>
+      <div class="mt-3 bg-white border border-slate-200/80 rounded-xl px-3.5 py-3 shadow-sm space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 text-xs font-bold text-slate-700">
+            <i data-lucide="music-2" class="w-3.5 h-3.5 text-emerald-700"></i>
+            <span>メロディ（曲・雰囲気）</span>
+            <span class="text-[11px] font-normal text-slate-400 hidden sm:inline">— ジャンル曲は音色・リズムも切り替わります</span>
+          </div>
+          <button type="button" data-pattern="auto" class="pattern-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-700 text-white transition cursor-pointer">おまかせ（ローテ）</button>
         </div>
-        <div id="melodyPatternGroup" class="flex flex-wrap items-center gap-1.5">
-          <button type="button" data-pattern="auto" class="pattern-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-700 text-white transition cursor-pointer">おまかせ（6曲ローテ）</button>
-          <button type="button" data-pattern="sunny" class="pattern-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">朝のひだまり</button>
-          <button type="button" data-pattern="cafe" class="pattern-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">カフェの散歩道</button>
-          <button type="button" data-pattern="breeze" class="pattern-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">そよ風の坂道</button>
-          <button type="button" data-pattern="playful" class="pattern-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">わくわく工作</button>
-          <button type="button" data-pattern="starlight" class="pattern-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">星あかりのオルゴール</button>
-          <button type="button" data-pattern="twilight" class="pattern-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">夕暮れの図書室</button>
+        <div id="melodyPatternGroup" class="space-y-2">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] font-semibold text-slate-400 mr-0.5">定番:</span>
+            <button type="button" data-pattern="sunny" class="pattern-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">朝のひだまり</button>
+            <button type="button" data-pattern="cafe" class="pattern-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">カフェの散歩道</button>
+            <button type="button" data-pattern="breeze" class="pattern-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">そよ風の坂道</button>
+            <button type="button" data-pattern="playful" class="pattern-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">わくわく工作</button>
+            <button type="button" data-pattern="starlight" class="pattern-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">星あかりのオルゴール</button>
+            <button type="button" data-pattern="twilight" class="pattern-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">夕暮れの図書室</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100">
+            <span class="text-[11px] font-semibold text-emerald-700 mr-0.5">雰囲気チェンジ:</span>
+            <button type="button" data-pattern="bossa" class="pattern-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-amber-50 text-amber-800 hover:bg-amber-100 transition cursor-pointer">海辺のボサノバ</button>
+            <button type="button" data-pattern="lofi" class="pattern-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-indigo-50 text-indigo-800 hover:bg-indigo-100 transition cursor-pointer">放課後ローファイ</button>
+            <button type="button" data-pattern="waltz" class="pattern-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-rose-50 text-rose-800 hover:bg-rose-100 transition cursor-pointer">小さなワルツ (3拍子)</button>
+            <button type="button" data-pattern="chiptune" class="pattern-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-violet-50 text-violet-800 hover:bg-violet-100 transition cursor-pointer">ピコピコ大冒険 (8bit)</button>
+            <button type="button" data-pattern="wamodern" class="pattern-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-teal-50 text-teal-800 hover:bg-teal-100 transition cursor-pointer">風鈴と縁側 (和モダン)</button>
+            <button type="button" data-pattern="ambient" class="pattern-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-50 text-sky-800 hover:bg-sky-100 transition cursor-pointer">深海と宇宙のゆらぎ</button>
+          </div>
         </div>
       </div>
     </section>
@@ -1295,8 +1310,383 @@
       }
 
       // ==========================================
-      // 6 Distinct 8-Bar Composed Songs (MIDI notes)
-      // Each song has its own key, chord progression, bass line, and 8-bar melody.
+      // Genre-Specific Instrument Voices
+      // ==========================================
+      function playNylonGuitar(freq, duration, peakGain, delayOffset = 0) {
+        if (!audio.ctx || !state.isPlaying) return;
+        const ctx = audio.ctx;
+        const now = ctx.currentTime + delayOffset;
+
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const env = ctx.createGain();
+
+        osc1.type = 'triangle';
+        osc1.frequency.setValueAtTime(freq, now);
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(freq * 2, now);
+
+        const hGain = ctx.createGain();
+        hGain.gain.value = 0.24;
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(2100, now);
+        filter.frequency.exponentialRampToValueAtTime(640, now + duration);
+
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(peakGain, now + 0.008);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        osc1.connect(filter);
+        osc2.connect(hGain);
+        hGain.connect(filter);
+        filter.connect(env);
+        env.connect(audio.melodyGain);
+
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + duration + 0.04);
+        osc2.stop(now + duration + 0.04);
+      }
+
+      function playLoFiEpiano(freq, duration, peakGain, delayOffset = 0) {
+        if (!audio.ctx || !state.isPlaying) return;
+        const ctx = audio.ctx;
+        const now = ctx.currentTime + delayOffset;
+
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const env = ctx.createGain();
+
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(freq, now);
+        osc1.detune.setValueAtTime(-4, now);
+
+        osc2.type = 'triangle';
+        osc2.frequency.setValueAtTime(freq, now);
+        osc2.detune.setValueAtTime(4, now);
+
+        const g2 = ctx.createGain();
+        g2.gain.value = 0.32;
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(1050, now);
+        filter.frequency.exponentialRampToValueAtTime(520, now + duration);
+
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(peakGain, now + 0.022);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        osc1.connect(filter);
+        osc2.connect(g2);
+        g2.connect(filter);
+        filter.connect(env);
+        env.connect(audio.melodyGain);
+
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + duration + 0.05);
+        osc2.stop(now + duration + 0.05);
+      }
+
+      function playLoFiSnare(delayOffset = 0) {
+        if (!audio.ctx || !state.isPlaying) return;
+        const ctx = audio.ctx;
+        const now = ctx.currentTime + delayOffset;
+        const bufSize = Math.floor(ctx.sampleRate * 0.12);
+        const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.28));
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = 1550;
+        bp.Q.value = 1.1;
+
+        const nGain = ctx.createGain();
+        nGain.gain.value = 0.085;
+
+        src.connect(bp);
+        bp.connect(nGain);
+        nGain.connect(audio.melodyGain);
+        src.start(now);
+
+        // Soft warm snare body
+        const body = ctx.createOscillator();
+        const bEnv = ctx.createGain();
+        body.type = 'triangle';
+        body.frequency.setValueAtTime(195, now);
+        body.frequency.exponentialRampToValueAtTime(120, now + 0.06);
+        bEnv.gain.setValueAtTime(0.0001, now);
+        bEnv.gain.linearRampToValueAtTime(0.055, now + 0.004);
+        bEnv.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+        body.connect(bEnv);
+        bEnv.connect(audio.melodyGain);
+        body.start(now);
+        body.stop(now + 0.09);
+      }
+
+      function playPianoNote(freq, duration, peakGain, delayOffset = 0) {
+        if (!audio.ctx || !state.isPlaying) return;
+        const ctx = audio.ctx;
+        const now = ctx.currentTime + delayOffset;
+
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const env = ctx.createGain();
+
+        osc1.type = 'triangle';
+        osc1.frequency.setValueAtTime(freq, now);
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(freq * 2, now);
+
+        const g2 = ctx.createGain();
+        g2.gain.value = 0.22;
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(2600, now);
+        filter.frequency.exponentialRampToValueAtTime(900, now + duration);
+
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(peakGain, now + 0.007);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        osc1.connect(filter);
+        osc2.connect(g2);
+        g2.connect(filter);
+        filter.connect(env);
+        env.connect(audio.melodyGain);
+
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + duration + 0.05);
+        osc2.stop(now + duration + 0.05);
+      }
+
+      function playWarmStringPad(freq, duration, peakGain, delayOffset = 0) {
+        if (!audio.ctx || !state.isPlaying) return;
+        const ctx = audio.ctx;
+        const now = ctx.currentTime + delayOffset;
+
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const env = ctx.createGain();
+
+        osc1.type = 'sawtooth';
+        osc1.frequency.setValueAtTime(freq, now);
+        osc1.detune.setValueAtTime(-6, now);
+
+        osc2.type = 'sawtooth';
+        osc2.frequency.setValueAtTime(freq, now);
+        osc2.detune.setValueAtTime(6, now);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(860, now);
+
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(peakGain, now + Math.min(0.28, duration * 0.35));
+        env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        osc1.connect(filter);
+        osc2.connect(filter);
+        filter.connect(env);
+        env.connect(audio.melodyGain);
+
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + duration + 0.05);
+        osc2.stop(now + duration + 0.05);
+      }
+
+      function playChipSquare(freq, duration, peakGain, delayOffset = 0) {
+        if (!audio.ctx || !state.isPlaying) return;
+        const ctx = audio.ctx;
+        const now = ctx.currentTime + delayOffset;
+
+        const osc = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const env = ctx.createGain();
+
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(freq, now);
+
+        // Warm lowpass so 8-bit chiptune stays fun & classroom-friendly
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(2400, now);
+
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(peakGain, now + 0.005);
+        env.gain.setValueAtTime(peakGain * 0.85, now + Math.max(0.02, duration * 0.55));
+        env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        osc.connect(filter);
+        filter.connect(env);
+        env.connect(audio.melodyGain);
+
+        osc.start(now);
+        osc.stop(now + duration + 0.03);
+      }
+
+      function playChipNoise(duration = 0.05, peakGain = 0.055, delayOffset = 0) {
+        if (!audio.ctx || !state.isPlaying) return;
+        const ctx = audio.ctx;
+        const now = ctx.currentTime + delayOffset;
+        const bufSize = Math.max(64, Math.floor(ctx.sampleRate * duration));
+        const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        // Quantized step-noise for retro 8-bit percussion feel
+        let hold = 0;
+        for (let i = 0; i < bufSize; i++) {
+          if (i % 6 === 0) hold = Math.random() * 2 - 1;
+          data[i] = hold * Math.exp(-i / (bufSize * 0.4));
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+
+        const hp = ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = 1800;
+
+        const gain = ctx.createGain();
+        gain.gain.value = peakGain;
+
+        src.connect(hp);
+        hp.connect(gain);
+        gain.connect(audio.melodyGain);
+        src.start(now);
+      }
+
+      function playKotoPluck(freq, duration, peakGain, delayOffset = 0, withBend = false) {
+        if (!audio.ctx || !state.isPlaying) return;
+        const ctx = audio.ctx;
+        const now = ctx.currentTime + delayOffset;
+
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const env = ctx.createGain();
+
+        osc1.type = 'sawtooth';
+        osc2.type = 'triangle';
+        if (withBend) {
+          osc1.frequency.setValueAtTime(freq * 0.94, now);
+          osc1.frequency.exponentialRampToValueAtTime(freq, now + 0.065);
+          osc2.frequency.setValueAtTime(freq * 0.94, now);
+          osc2.frequency.exponentialRampToValueAtTime(freq, now + 0.065);
+        } else {
+          osc1.frequency.setValueAtTime(freq, now);
+          osc2.frequency.setValueAtTime(freq, now);
+        }
+
+        filter.type = 'lowpass';
+        filter.Q.value = 2.2;
+        filter.frequency.setValueAtTime(3400, now);
+        filter.frequency.exponentialRampToValueAtTime(680, now + duration);
+
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(peakGain, now + 0.004);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        osc1.connect(filter);
+        osc2.connect(filter);
+        filter.connect(env);
+        env.connect(audio.melodyGain);
+
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + duration + 0.05);
+        osc2.stop(now + duration + 0.05);
+      }
+
+      function playWindChime(freq, delayOffset = 0) {
+        if (!audio.ctx || !state.isPlaying) return;
+        const ctx = audio.ctx;
+        const now = ctx.currentTime + delayOffset;
+
+        [1.0, 2.756].forEach((mult, idx) => {
+          const osc = ctx.createOscillator();
+          const env = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq * mult, now);
+
+          const vol = idx === 0 ? 0.038 : 0.015;
+          const dur = idx === 0 ? 1.8 : 0.9;
+          env.gain.setValueAtTime(0.0001, now);
+          env.gain.linearRampToValueAtTime(vol, now + 0.006);
+          env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+          osc.connect(env);
+          env.connect(audio.melodyGain);
+          osc.start(now);
+          osc.stop(now + dur + 0.05);
+        });
+      }
+
+      function playAmbientPad(freq, duration, peakGain, delayOffset = 0) {
+        if (!audio.ctx || !state.isPlaying) return;
+        const ctx = audio.ctx;
+        const now = ctx.currentTime + delayOffset;
+
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const env = ctx.createGain();
+
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(freq, now);
+        osc1.detune.setValueAtTime(-7, now);
+
+        osc2.type = 'triangle';
+        osc2.frequency.setValueAtTime(freq * 0.5, now);
+        osc2.detune.setValueAtTime(7, now);
+
+        const g2 = ctx.createGain();
+        g2.gain.value = 0.28;
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(420, now);
+        filter.frequency.linearRampToValueAtTime(1150, now + duration * 0.45);
+        filter.frequency.linearRampToValueAtTime(480, now + duration);
+
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(peakGain, now + Math.min(0.85, duration * 0.35));
+        env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        osc1.connect(filter);
+        osc2.connect(g2);
+        g2.connect(filter);
+        filter.connect(env);
+        env.connect(audio.melodyGain);
+
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + duration + 0.1);
+        osc2.stop(now + duration + 0.1);
+      }
+
+      function playSpaceDrop(freq, delayOffset = 0) {
+        if (!audio.ctx || !state.isPlaying) return;
+        // Crystalline starlight droplet with gentle 2-tap echo
+        [
+          { dt: 0, vol: 0.055, dur: 1.9 },
+          { dt: 0.42, vol: 0.025, dur: 1.4 },
+          { dt: 0.84, vol: 0.011, dur: 1.0 }
+        ].forEach((tap) => {
+          playSynthNote(freq, tap.dur, tap.vol, 'sine', 2400, delayOffset + tap.dt);
+        });
+      }
+
+      // ==========================================
+      // 12 Distinct 8-Bar Composed Songs (MIDI notes)
+      // 6 classic melodies + 6 genre-transforming tracks
       // ==========================================
       function midiToFreq(midi) {
         return 440 * Math.pow(2, (midi - 69) / 12);
@@ -1452,10 +1842,178 @@
             [74, 0, 72, 69, 0, 72, 74, 0],
             [76, 0, 74, 71, 0, 69, 0, 0]
           ]
+        },
+        // 7. Bossa Nova Acoustic (Key of A major) — Syncopated nylon guitar + clave groove
+        bossa: {
+          name: '海辺のボサノバ',
+          engine: 'bossa',
+          bpm: 118,
+          stepsPerBar: 8,
+          chords: [
+            [57, 61, 64, 68], // Amaj7
+            [54, 57, 61, 64], // F#m7
+            [59, 62, 66, 69], // Bm7
+            [52, 56, 62, 66], // E9
+            [61, 64, 68, 71], // C#m7
+            [54, 58, 61, 64], // F#7
+            [59, 62, 66, 69], // Bm7
+            [52, 56, 59, 62]  // E7
+          ],
+          bass: [45, 42, 47, 40, 49, 42, 47, 40],
+          melody: [
+            [73, 0, 76, 80, 0, 78, 76, 0],
+            [73, 0, 0, 76, 73, 0, 71, 0],
+            [74, 0, 78, 81, 0, 80, 78, 76],
+            [78, 0, 76, 74, 0, 71, 0, 0],
+            [76, 0, 80, 83, 0, 81, 80, 0],
+            [78, 0, 76, 73, 0, 70, 73, 0],
+            [74, 0, 76, 78, 0, 81, 78, 0],
+            [76, 0, 74, 71, 0, 73, 0, 0]
+          ]
+        },
+        // 8. Lo-fi Chill Beats (Key of D minor / F major) — Warm Rhodes + dusty chill beat
+        lofi: {
+          name: '放課後ローファイ',
+          engine: 'lofi',
+          bpm: 78,
+          stepsPerBar: 8,
+          chords: [
+            [50, 53, 57, 60, 64], // Dm9
+            [55, 59, 62, 65, 69], // G13
+            [48, 52, 55, 59, 62], // Cmaj9
+            [57, 60, 64, 67],     // Am7
+            [50, 53, 57, 60, 64], // Dm9
+            [55, 58, 62, 65],     // Gm7
+            [48, 52, 58, 62],     // C9
+            [53, 57, 60, 64]      // Fmaj7
+          ],
+          bass: [38, 43, 48, 45, 38, 43, 48, 41],
+          melody: [
+            [76, 0, 74, 72, 0, 69, 0, 72],
+            [74, 0, 0, 72, 71, 0, 67, 0],
+            [74, 0, 76, 79, 0, 76, 74, 0],
+            [72, 0, 0, 69, 72, 0, 74, 0],
+            [76, 0, 77, 76, 0, 74, 72, 0],
+            [74, 0, 70, 69, 0, 70, 74, 0],
+            [76, 0, 74, 72, 0, 70, 69, 0],
+            [69, 0, 72, 0, 74, 0, 0, 0]
+          ]
+        },
+        // 9. Classical 3/4 Waltz (Key of G major) — True 3/4 meter (6 eighth-note steps/bar)
+        waltz: {
+          name: '小さなワルツ',
+          engine: 'waltz',
+          bpm: 110,
+          stepsPerBar: 6,
+          chords: [
+            [55, 59, 62], // G
+            [54, 57, 62], // D/F#
+            [52, 55, 59], // Em
+            [59, 62, 66], // Bm
+            [48, 52, 55], // C
+            [55, 59, 62], // G
+            [57, 60, 64], // Am
+            [50, 54, 57]  // D
+          ],
+          bass: [43, 42, 40, 47, 48, 43, 45, 38],
+          melody: [
+            [74, 0, 79, 0, 78, 79],
+            [81, 0, 78, 0, 74, 0],
+            [76, 0, 79, 0, 76, 74],
+            [71, 0, 74, 0, 0, 0],
+            [72, 0, 76, 0, 79, 81],
+            [79, 0, 74, 0, 71, 0],
+            [72, 0, 76, 0, 74, 72],
+            [74, 0, 78, 0, 74, 0]
+          ]
+        },
+        // 10. Retro 8-bit Chiptune (Key of C major) — Playful square-wave adventure theme
+        chiptune: {
+          name: 'ピコピコ大冒険',
+          engine: 'chiptune',
+          bpm: 132,
+          stepsPerBar: 8,
+          chords: [
+            [60, 64, 67, 72], // C
+            [55, 59, 62, 67], // G
+            [57, 60, 64, 69], // Am
+            [52, 55, 59, 64], // Em
+            [53, 57, 60, 65], // F
+            [60, 64, 67, 72], // C
+            [50, 53, 57, 62], // Dm
+            [55, 59, 62, 67]  // G
+          ],
+          bass: [48, 43, 45, 40, 41, 48, 38, 43],
+          melody: [
+            [72, 76, 79, 0, 84, 0, 79, 76],
+            [74, 79, 83, 0, 79, 0, 74, 0],
+            [76, 79, 81, 0, 84, 83, 81, 79],
+            [76, 0, 79, 76, 74, 0, 71, 0],
+            [77, 81, 84, 0, 81, 0, 77, 76],
+            [79, 0, 76, 72, 74, 0, 76, 0],
+            [74, 77, 81, 0, 79, 77, 76, 74],
+            [79, 0, 83, 0, 84, 0, 0, 0]
+          ]
+        },
+        // 11. Wa-Modern Koto & Wind Chime (D Yo / Japanese pentatonic scale)
+        wamodern: {
+          name: '風鈴と縁側',
+          engine: 'wamodern',
+          bpm: 84,
+          stepsPerBar: 8,
+          chords: [
+            [50, 57, 62], // D5
+            [55, 62, 67], // G5
+            [52, 59, 64], // E5
+            [57, 64, 69], // A5
+            [50, 57, 64], // Dsus2
+            [55, 62, 69], // Gsus2
+            [57, 62, 69], // A4
+            [50, 57, 62]  // D5
+          ],
+          bass: [38, 43, 40, 45, 38, 43, 45, 38],
+          melody: [
+            [74, 0, 76, 79, 0, 81, 79, 0],
+            [83, 0, 81, 79, 0, 76, 74, 0],
+            [76, 0, 79, 83, 0, 81, 0, 0],
+            [81, 0, 79, 76, 0, 74, 0, 0],
+            [74, 76, 0, 79, 81, 0, 86, 0],
+            [83, 0, 81, 79, 0, 81, 83, 0],
+            [81, 0, 79, 76, 0, 74, 76, 0],
+            [74, 0, 0, 81, 0, 74, 0, 0]
+          ]
+        },
+        // 12. Space & Deep-Sea Ambient (F Lydian floating synth pads + starlight drops)
+        ambient: {
+          name: '深海と宇宙のゆらぎ',
+          engine: 'ambient',
+          bpm: 58,
+          stepsPerBar: 8,
+          chords: [
+            [53, 57, 60, 64, 67], // Fmaj9
+            [55, 59, 62, 64, 69], // G6/9
+            [52, 55, 59, 62, 67], // Em7
+            [50, 57, 62, 66, 69], // Dadd9
+            [48, 55, 59, 62, 64], // Cmaj9
+            [59, 62, 66, 69],     // Bm7
+            [57, 60, 64, 67, 71], // Am9
+            [55, 60, 62, 67]      // Gsus4
+          ],
+          bass: [41, 43, 40, 38, 48, 47, 45, 43],
+          melody: [
+            [83, 0, 0, 0, 81, 0, 0, 0],
+            [0, 0, 79, 0, 0, 0, 76, 0],
+            [83, 0, 0, 0, 86, 0, 0, 0],
+            [0, 0, 81, 0, 0, 0, 78, 0],
+            [79, 0, 0, 0, 83, 0, 0, 0],
+            [0, 0, 81, 0, 0, 0, 74, 0],
+            [76, 0, 0, 0, 79, 0, 0, 0],
+            [0, 0, 81, 0, 0, 0, 0, 0]
+          ]
         }
       };
 
-      const SONG_ORDER = ['sunny', 'cafe', 'breeze', 'playful', 'starlight', 'twilight'];
+      const SONG_ORDER = ['sunny', 'cafe', 'breeze', 'playful', 'starlight', 'twilight', 'bossa', 'lofi', 'waltz', 'chiptune', 'wamodern', 'ambient'];
       const SCENE_DEFAULT_SONG = {
         focus: 'sunny',
         group: 'cafe',
@@ -1465,24 +2023,31 @@
         break: 'breeze'
       };
       const MELODY_PATTERN_LABELS = {
-        auto: 'おまかせ（6曲ローテ）',
+        auto: 'おまかせ（ローテ）',
         sunny: '朝のひだまり',
         cafe: 'カフェの散歩道',
         breeze: 'そよ風の坂道',
         playful: 'わくわく工作',
         starlight: '星あかりのオルゴール',
-        twilight: '夕暮れの図書室'
+        twilight: '夕暮れの図書室',
+        bossa: '海辺のボサノバ',
+        lofi: '放課後ローファイ',
+        waltz: '小さなワルツ (3拍子)',
+        chiptune: 'ピコピコ大冒険 (8bit)',
+        wamodern: '風鈴と縁側 (和モダン)',
+        ambient: '深海と宇宙のゆらぎ'
       };
 
-      function resolveActiveSong(scene, totalBarCount) {
+      function resolveActiveSong(scene) {
         if (state.melodyPattern !== 'auto' && SONGS[state.melodyPattern]) {
           return SONGS[state.melodyPattern];
         }
-        // In auto mode, start from the scene's signature song and rotate cleanly every 8 bars (1 full song)
+        // In auto mode, rotate cleanly across the 6 classic songs every 8 bars (64 steps)
+        const autoPool = ['sunny', 'cafe', 'breeze', 'playful', 'starlight', 'twilight'];
         const startSongId = SCENE_DEFAULT_SONG[scene.id] || 'sunny';
-        const startIdx = Math.max(0, SONG_ORDER.indexOf(startSongId));
-        const songOffset = Math.floor(totalBarCount / 8);
-        const songId = SONG_ORDER[(startIdx + songOffset) % SONG_ORDER.length];
+        const startIdx = Math.max(0, autoPool.indexOf(startSongId));
+        const songOffset = Math.floor(audio.stepIndex / 64);
+        const songId = autoPool[(startIdx + songOffset) % autoPool.length];
         return SONGS[songId];
       }
 
@@ -1490,22 +2055,135 @@
         if (!state.isPlaying || !audio.ctx) return;
 
         const scene = getCurrentScene();
+        const song = resolveActiveSong(scene);
         const tempoMult = TEMPO_MULTIPLIER[state.tempoMode] || 1.0;
-        const beatMs = (60 / (scene.bpm * tempoMult)) * 1000;
-        const stepMs = beatMs / 2; // 8th-note grid (8 steps per bar, 64 steps per 8-bar song)
+        const baseBpm = song.bpm || scene.bpm;
+        const beatMs = (60 / (baseBpm * tempoMult)) * 1000;
+        const stepMs = beatMs / 2; // 8th-note grid
         const stepSec = stepMs / 1000;
-        const stepInBar = audio.stepIndex % 8;
-        const totalBarCount = Math.floor(audio.stepIndex / 8);
+        const stepsPerBar = song.stepsPerBar || 8;
+        const stepInBar = audio.stepIndex % stepsPerBar;
+        const totalBarCount = Math.floor(audio.stepIndex / stepsPerBar);
         const barIndex = totalBarCount % 8;
-        const song = resolveActiveSong(scene, totalBarCount);
         const chordMidi = song.chords[barIndex];
         const bassMidi = song.bass[barIndex];
         const melMidi = song.melody[barIndex][stepInBar];
+        const engine = song.engine || (scene.style === 'upbeat-pop' ? 'upbeat-pop' : 'standard');
 
-        if (scene.style === 'upbeat-pop') {
+        if (engine === 'bossa') {
+          // Bossa Nova Acoustic: syncopated nylon guitar clave + upright bass + rim click + shaker
           const bassFreq = midiToFreq(bassMidi);
-
-          // 1. Bouncy pizzicato bass (1, 2&, 3, 4)
+          if (stepInBar === 0 || stepInBar === 4) {
+            playPluckBass(bassFreq, stepSec * 2.2, 0.14);
+          } else if (stepInBar === 3 || stepInBar === 7) {
+            playPluckBass(bassFreq * 1.5, stepSec * 1.0, 0.095);
+          }
+          const isClaveHit = (barIndex % 2 === 0)
+            ? (stepInBar === 0 || stepInBar === 3 || stepInBar === 6)
+            : (stepInBar === 1 || stepInBar === 4 || stepInBar === 6);
+          if (isClaveHit) {
+            chordMidi.forEach((m, idx) => {
+              playNylonGuitar(midiToFreq(m), stepSec * 1.9, 0.046, idx * 0.015);
+            });
+            playWoodClick(1160, 0.004);
+          }
+          if (melMidi > 0) {
+            playNylonGuitar(midiToFreq(melMidi), stepSec * 2.6, 0.092, 0.008);
+          }
+          if (stepInBar === 0 || stepInBar === 3 || stepInBar === 4) {
+            playSoftKick();
+          }
+          playSoftBrush();
+        } else if (engine === 'lofi') {
+          // Lo-fi Chill Beats: warm Rhodes chords + boom-bap chill beat
+          if (stepInBar === 0) {
+            chordMidi.forEach((m, idx) => {
+              playLoFiEpiano(midiToFreq(m), stepSec * 7.6, 0.050, idx * 0.032);
+            });
+            playPluckBass(midiToFreq(bassMidi), stepSec * 4.0, 0.13);
+          } else if (stepInBar === 5) {
+            playPluckBass(midiToFreq(bassMidi), stepSec * 2.4, 0.10);
+          }
+          if (melMidi > 0) {
+            playLoFiEpiano(midiToFreq(melMidi), stepSec * 2.8, 0.082, 0.012);
+          }
+          if (stepInBar === 0 || stepInBar === 5) {
+            playSoftKick();
+          }
+          if (stepInBar === 2 || stepInBar === 6) {
+            playLoFiSnare(0.014);
+          }
+          if (stepInBar % 2 === 1) {
+            playSoftBrush();
+          }
+        } else if (engine === 'waltz') {
+          // Classical 3/4 Waltz (6 eighth-note steps per bar: 0=beat1, 2=beat2, 4=beat3)
+          if (stepInBar === 0) {
+            playPianoNote(midiToFreq(bassMidi), stepSec * 2.4, 0.12);
+            chordMidi.forEach((m, idx) => {
+              playWarmStringPad(midiToFreq(m), stepSec * 5.8, 0.022, idx * 0.03);
+            });
+          } else if (stepInBar === 2 || stepInBar === 4) {
+            chordMidi.forEach((m, idx) => {
+              playPianoNote(midiToFreq(m), stepSec * 1.4, 0.042, idx * 0.01);
+            });
+          }
+          if (melMidi > 0) {
+            playPianoNote(midiToFreq(melMidi), stepSec * 2.6, 0.090, 0.006);
+          }
+        } else if (engine === 'chiptune') {
+          // Retro 8-bit Chiptune: square lead + fast arp + NES triangle bass + noise drums
+          const bassFreq = midiToFreq(bassMidi);
+          if (stepInBar % 2 === 0) {
+            playPluckBass(stepInBar === 4 ? bassFreq * 1.5 : bassFreq, stepSec * 1.5, 0.13);
+          }
+          const arpMidi = chordMidi[stepInBar % chordMidi.length];
+          playChipSquare(midiToFreq(arpMidi), stepSec * 0.85, 0.024, 0);
+          if (melMidi > 0) {
+            playChipSquare(midiToFreq(melMidi), stepSec * 1.7, 0.056, 0.005);
+          }
+          if (stepInBar === 0 || stepInBar === 4) {
+            playSoftKick();
+          }
+          if (stepInBar === 2 || stepInBar === 6) {
+            playChipNoise(0.07, 0.058);
+          } else if (stepInBar % 2 === 1) {
+            playChipNoise(0.03, 0.024);
+          }
+        } else if (engine === 'wamodern') {
+          // Wa-Modern: plucked Koto + delicate glass wind-chime + occasional hyoshigi wood tap
+          if (stepInBar === 0) {
+            playKotoPluck(midiToFreq(bassMidi), stepSec * 5.5, 0.095, 0, false);
+            chordMidi.forEach((m, idx) => {
+              playKotoPluck(midiToFreq(m), stepSec * 4.0, 0.040, 0.04 + idx * 0.055, false);
+            });
+            if (barIndex % 2 === 0) {
+              playWindChime(midiToFreq(chordMidi[chordMidi.length - 1] + 24), 0.18);
+            }
+          } else if (stepInBar === 4) {
+            playKotoPluck(midiToFreq(chordMidi[1]), stepSec * 2.6, 0.038, 0.02, false);
+          }
+          if (melMidi > 0) {
+            const bend = (stepInBar === 0 || stepInBar === 5);
+            playKotoPluck(midiToFreq(melMidi), stepSec * 3.0, 0.072, 0.01, bend);
+          }
+          if (stepInBar === 6 && barIndex % 2 === 1) {
+            playWoodClick(1480, 0.01);
+          }
+        } else if (engine === 'ambient') {
+          // Space & Deep-Sea Ambient: ultra-lush drifting synth pads + echoing starlight drops
+          if (stepInBar === 0) {
+            const padDur = stepSec * 8.4;
+            chordMidi.forEach((m, idx) => {
+              playAmbientPad(midiToFreq(m), padDur, 0.046, idx * 0.12);
+            });
+            playAmbientPad(midiToFreq(bassMidi), padDur, 0.055, 0);
+          }
+          if (melMidi > 0) {
+            playSpaceDrop(midiToFreq(melMidi), 0.03);
+          }
+        } else if (engine === 'upbeat-pop') {
+          const bassFreq = midiToFreq(bassMidi);
           if (stepInBar === 0 || stepInBar === 4) {
             playPluckBass(bassFreq, stepSec * 1.8, 0.14);
           } else if (stepInBar === 3) {
@@ -1513,8 +2191,6 @@
           } else if (stepInBar === 6) {
             playPluckBass(bassFreq * 1.25, stepSec * 1.2, 0.09);
           }
-
-          // 2. Syncopated bright marimba chord comping from the active song's chords
           if (stepInBar === 0 || stepInBar === 2 || stepInBar === 5) {
             const vol = stepInBar === 0 ? 0.045 : 0.033;
             chordMidi.forEach((m, idx) => {
@@ -1524,13 +2200,9 @@
             playMarimbaNote(midiToFreq(chordMidi[1]), stepSec * 1.0, 0.030, 0);
             playMarimbaNote(midiToFreq(chordMidi[2]), stepSec * 1.0, 0.030, 0.016);
           }
-
-          // 3. The active song's composed 8-bar melody
           if (melMidi > 0) {
             playMarimbaNote(midiToFreq(melMidi), stepSec * 2.25, 0.095, 0.008);
           }
-
-          // 4. Light classroom-friendly acoustic groove (soft kick + woodblock + shaker)
           if (stepInBar === 0 || stepInBar === 4 || (stepInBar === 5 && barIndex % 2 === 1)) {
             playSoftKick();
           }
@@ -1540,43 +2212,32 @@
           if (stepInBar % 2 === 1) {
             playSoftBrush();
           }
-
-          audio.stepIndex++;
-          clearTimeout(audio.schedulerId);
-          audio.schedulerId = setTimeout(scheduleNextMusicStep, stepMs);
-          return;
-        }
-
-        // Standard classroom scenes: warm chord pad every 4 beats (stepInBar === 0)
-        if (stepInBar === 0) {
-          const chordDur = (beatMs / 1000) * 4.2;
-          chordMidi.forEach((m, idx) => {
-            playSynthNote(midiToFreq(m), chordDur, 0.052, scene.harmonyWave, scene.filterHz, idx * 0.045);
-          });
-          // Soft bass foundation on beat 1
-          playSynthNote(midiToFreq(bassMidi), chordDur * 0.9, 0.045, 'sine', 420, 0.01);
-          audio.chordIndex = (barIndex + 1) % 8;
-        }
-
-        // Play the active song's composed 8-bar melody with scene-appropriate timbre
-        if (melMidi > 0) {
-          const melFreq = midiToFreq(melMidi);
-          if (scene.id === 'exam') {
-            // Very gentle, sparse version for exam focus (play primary beats)
-            if (stepInBar === 0 || stepInBar === 4) {
-              playSynthNote(melFreq, (beatMs / 1000) * 2.6, 0.048, scene.wave, scene.filterHz * 1.15, 0.02);
-            }
-          } else if (scene.id === 'group' || scene.id === 'break') {
-            playMarimbaNote(melFreq, stepSec * 2.4, 0.075, 0.01);
-          } else {
-            const noteDur = (beatMs / 1000) * 1.95;
-            playSynthNote(melFreq, noteDur, 0.076, scene.wave, scene.filterHz * 1.25, 0.018);
+        } else {
+          // Standard classroom scenes: warm chord pad every 4 beats (stepInBar === 0)
+          if (stepInBar === 0) {
+            const chordDur = (beatMs / 1000) * 4.2;
+            chordMidi.forEach((m, idx) => {
+              playSynthNote(midiToFreq(m), chordDur, 0.052, scene.harmonyWave, scene.filterHz, idx * 0.045);
+            });
+            playSynthNote(midiToFreq(bassMidi), chordDur * 0.9, 0.045, 'sine', 420, 0.01);
+            audio.chordIndex = (barIndex + 1) % 8;
           }
-        }
-
-        // Optional subtle rhythm pulse for Group Work (beats 2 & 4)
-        if (scene.rhythmPulse && (stepInBar === 2 || stepInBar === 6)) {
-          playSoftBrush();
+          if (melMidi > 0) {
+            const melFreq = midiToFreq(melMidi);
+            if (scene.id === 'exam') {
+              if (stepInBar === 0 || stepInBar === 4) {
+                playSynthNote(melFreq, (beatMs / 1000) * 2.6, 0.048, scene.wave, scene.filterHz * 1.15, 0.02);
+              }
+            } else if (scene.id === 'group' || scene.id === 'break') {
+              playMarimbaNote(melFreq, stepSec * 2.4, 0.075, 0.01);
+            } else {
+              const noteDur = (beatMs / 1000) * 1.95;
+              playSynthNote(melFreq, noteDur, 0.076, scene.wave, scene.filterHz * 1.25, 0.018);
+            }
+          }
+          if (scene.rhythmPulse && (stepInBar === 2 || stepInBar === 6)) {
+            playSoftBrush();
+          }
         }
 
         audio.stepIndex++;
@@ -2079,6 +2740,15 @@
         });
       });
 
+      const PATTERN_IDLE_CLASSES = {
+        bossa: 'bg-amber-50 text-amber-800 hover:bg-amber-100',
+        lofi: 'bg-indigo-50 text-indigo-800 hover:bg-indigo-100',
+        waltz: 'bg-rose-50 text-rose-800 hover:bg-rose-100',
+        chiptune: 'bg-violet-50 text-violet-800 hover:bg-violet-100',
+        wamodern: 'bg-teal-50 text-teal-800 hover:bg-teal-100',
+        ambient: 'bg-sky-50 text-sky-800 hover:bg-sky-100'
+      };
+
       document.querySelectorAll('.pattern-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           state.melodyPattern = btn.dataset.pattern;
@@ -2086,11 +2756,14 @@
           audio.chordIndex = 0;
           document.querySelectorAll('.pattern-btn').forEach((b) => {
             const active = b.dataset.pattern === state.melodyPattern;
+            const idleTone = PATTERN_IDLE_CLASSES[b.dataset.pattern] || 'bg-slate-100 text-slate-600 hover:bg-slate-200';
             b.className = active
-              ? 'pattern-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-700 text-white transition cursor-pointer'
-              : 'pattern-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer';
+              ? 'pattern-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-700 text-white shadow-sm transition cursor-pointer'
+              : `pattern-btn px-2.5 py-1 rounded-lg text-xs font-medium ${idleTone} transition cursor-pointer`;
           });
-          if (state.isPlaying) {
+          if (!state.isPlaying) {
+            startPlayback();
+          } else {
             clearTimeout(audio.schedulerId);
             scheduleNextMusicStep();
           }

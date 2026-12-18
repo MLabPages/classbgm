@@ -98,6 +98,9 @@
     }
 
     /* Compact Mini Player Mode */
+    body.mini-mode {
+      overflow-x: hidden;
+    }
     body.mini-mode > header,
     body.mini-mode > main,
     body.mini-mode > footer {
@@ -105,6 +108,11 @@
     }
     body.mini-mode #miniPlayerView {
       display: flex !important;
+    }
+    @media (max-width: 270px) {
+      #miniPlayerView .mini-select-grid {
+        grid-template-columns: 1fr !important;
+      }
     }
   </style>
   <script defer src="./home-add.js"></script>
@@ -153,80 +161,84 @@
     </div>
   </header>
 
-  <!-- Compact Mini Player View (In-Page Fallback / Compact Window Mode) -->
-  <section id="miniPlayerView" class="hidden min-h-screen w-full items-center justify-center p-3 bg-[#f6f7f4]">
-    <div class="w-full max-w-sm bg-white rounded-2xl border border-slate-200 shadow-lg p-4 space-y-3">
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 min-w-0">
+  <!-- Compact Mini Player View (In-Page Fallback / Standalone ?mini=1 Window Mode) -->
+  <section id="miniPlayerView" class="hidden min-h-screen w-full items-center justify-center p-2 bg-[#f6f7f4] overflow-x-hidden">
+    <div class="w-full max-w-sm min-w-0 bg-white rounded-2xl border border-slate-200 shadow-lg p-3 space-y-2.5 overflow-hidden">
+      <div class="flex items-center justify-between gap-1.5 min-w-0">
+        <div class="flex items-center gap-2 min-w-0 flex-1">
           <span id="miniStatusDot" class="w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0"></span>
-          <div class="min-w-0">
-            <div id="miniSceneTitle" class="text-sm font-bold text-slate-800 truncate">自習・集中</div>
+          <div class="min-w-0 flex-1">
+            <div id="miniSceneTitle" class="text-xs sm:text-sm font-bold text-slate-800 truncate">自習・集中</div>
             <div id="miniSongLabel" class="text-[11px] text-slate-500 truncate">おまかせ（ローテ）</div>
           </div>
         </div>
-        <div class="flex items-center gap-1.5 shrink-0">
+        <div class="flex flex-wrap items-center justify-end gap-1 shrink-0">
           <button id="btnMiniFloatPip" type="button"
-            class="hidden px-2 py-1 rounded-lg text-[11px] font-medium bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition cursor-pointer"
+            class="hidden px-2 py-1 rounded-lg text-[11px] font-medium bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition cursor-pointer whitespace-nowrap"
             title="他のウィンドウの常に手前に浮かべます">
-            手前に浮かべる
+            手前に
+          </button>
+          <button id="btnMiniPopout" type="button"
+            class="px-2 py-1 rounded-lg text-[11px] font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer whitespace-nowrap"
+            title="親画面を閉じても残る独立ミニウィンドウで開きます">
+            独立小窓
           </button>
           <button id="btnExitMiniMode" type="button"
-            class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+            class="px-2 py-1 rounded-lg text-[11px] font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer whitespace-nowrap">
             通常表示
           </button>
         </div>
       </div>
 
-      <div class="flex items-center gap-3 bg-slate-50 rounded-xl border border-slate-200/70 px-3 py-2.5">
+      <div class="flex items-center gap-2.5 bg-slate-50 rounded-xl border border-slate-200/70 px-2.5 py-2 min-w-0">
         <button id="btnMiniPlay" type="button"
-          class="w-11 h-11 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white flex items-center justify-center shadow-sm transition shrink-0 cursor-pointer"
+          class="w-10 h-10 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white flex items-center justify-center shadow-sm transition shrink-0 cursor-pointer"
           aria-label="ミニ再生・停止">
-          <span id="miniPlayGlyph" class="text-base leading-none font-bold">▶</span>
+          <span id="miniPlayGlyph" class="text-sm leading-none font-bold">▶</span>
         </button>
         <div class="flex-1 min-w-0">
-          <div class="flex items-baseline justify-between gap-2">
-            <span id="miniTimerDisplay" class="text-2xl font-bold tracking-tight text-slate-800 tabular-nums leading-none">10:00</span>
+          <div class="flex items-baseline justify-between gap-1.5 min-w-0">
+            <span id="miniTimerDisplay" class="font-bold tracking-tight text-slate-800 tabular-nums leading-none truncate" style="font-size: clamp(1.1rem, 7vw, 1.5rem);">10:00</span>
             <button id="btnMiniTimer" type="button"
-              class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 transition cursor-pointer">
+              class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 transition cursor-pointer shrink-0 whitespace-nowrap">
               開始
             </button>
           </div>
-          <div class="mt-2 h-1.5 w-full rounded-full bg-slate-200 overflow-hidden">
+          <div class="mt-1.5 h-1.5 w-full rounded-full bg-slate-200 overflow-hidden">
             <div id="miniTimerProgress" class="h-full bg-emerald-600 rounded-full transition-all duration-300" style="width: 100%"></div>
           </div>
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
+      <!-- Live Mini Audio Level Meter (Overflow-proof) -->
+      <div class="flex items-center gap-2 bg-slate-50 rounded-xl border border-slate-200/70 px-2.5 py-1.5 min-w-0 overflow-hidden">
+        <span class="text-[10px] font-bold text-slate-400 tracking-wider shrink-0">LEVEL</span>
+        <canvas id="miniMeterCanvas" width="220" height="18" class="flex-1 min-w-0 w-full h-[18px] block"></canvas>
+      </div>
+
+      <div class="mini-select-grid grid grid-cols-2 gap-1.5 min-w-0">
+        <select id="miniSceneSelect" aria-label="授業シーン切替"
+          class="w-full min-w-0 px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 font-medium focus:outline-none focus:border-emerald-600 cursor-pointer">
+        </select>
+        <select id="miniSongSelect" aria-label="メロディ切替"
+          class="w-full min-w-0 px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 font-medium focus:outline-none focus:border-emerald-600 cursor-pointer">
+        </select>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5 min-w-0">
         <button id="btnMiniDuck" type="button"
-          class="flex-1 px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer">
+          class="flex-1 min-w-[72px] px-2 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer whitespace-nowrap">
           お話モード
         </button>
         <button id="btnMiniChime" type="button"
-          class="flex-1 px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer">
+          class="flex-1 min-w-[64px] px-2 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer whitespace-nowrap">
           チャイム
         </button>
-      </div>
-
-      <!-- Live Mini Audio Level Meter -->
-      <div class="flex items-center gap-2 bg-slate-50 rounded-xl border border-slate-200/70 px-2.5 py-1.5">
-        <span class="text-[10px] font-bold text-slate-400 tracking-wider shrink-0">LEVEL</span>
-        <canvas id="miniMeterCanvas" width="260" height="22" class="w-full h-[22px] block"></canvas>
-      </div>
-
-      <div class="grid grid-cols-2 gap-2">
-        <select id="miniSceneSelect" aria-label="授業シーン切替"
-          class="w-full min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 font-medium focus:outline-none focus:border-emerald-600 cursor-pointer">
-        </select>
-        <select id="miniSongSelect" aria-label="メロディ切替"
-          class="w-full min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 font-medium focus:outline-none focus:border-emerald-600 cursor-pointer">
-        </select>
-      </div>
-
-      <div class="flex items-center gap-2">
-        <span class="text-[11px] text-slate-500 shrink-0">音量</span>
-        <input id="miniVolume" type="range" min="0" max="100" value="65" class="w-full" aria-label="ミニ音量" />
-        <span id="miniVolLabel" class="text-[11px] font-semibold text-slate-600 w-8 text-right tabular-nums shrink-0">65%</span>
+        <div class="flex items-center gap-1.5 flex-[1.3] min-w-[105px]">
+          <span class="text-[11px] text-slate-500 shrink-0">音量</span>
+          <input id="miniVolume" type="range" min="0" max="100" value="65" class="w-full min-w-0" aria-label="ミニ音量" />
+          <span id="miniVolLabel" class="text-[11px] font-semibold text-slate-600 w-7 text-right tabular-nums shrink-0">65%</span>
+        </div>
       </div>
     </div>
   </section>
@@ -2700,6 +2712,14 @@
 
       function drawMiniMeterOnCanvas(targetCanvas, precomputedData, accentColor) {
         if (!targetCanvas) return;
+        const cssW = Math.floor(targetCanvas.clientWidth || 0);
+        const cssH = Math.floor(targetCanvas.clientHeight || 0);
+        if (cssW > 10 && targetCanvas.width !== cssW) {
+          targetCanvas.width = cssW;
+        }
+        if (cssH > 6 && targetCanvas.height !== cssH) {
+          targetCanvas.height = cssH;
+        }
         const mctx = targetCanvas.getContext('2d');
         if (!mctx) return;
         const mw = targetCanvas.width;
@@ -2712,9 +2732,9 @@
           audio.analyser.getByteFrequencyData(freqData);
         }
 
-        const bars = 20;
+        const bars = Math.max(8, Math.min(20, Math.floor(mw / 10)));
         const gap = 3;
-        const bw = Math.max(3, (mw - gap * (bars + 1)) / bars);
+        const bw = Math.max(2, (mw - gap * (bars + 1)) / bars);
         const volScale = state.isMuted ? 0 : Math.max(0.15, state.masterVolume / 100);
 
         for (let i = 0; i < bars; i++) {
@@ -2982,20 +3002,49 @@
         }
       }
 
-      function enterInPageMiniMode() {
+      function enterInPageMiniMode(silent = false) {
         populateMiniSceneSelect();
         document.body.classList.add('mini-mode');
         const floatBtn = document.getElementById('btnMiniFloatPip');
         if (floatBtn) {
           floatBtn.classList.toggle('hidden', !('documentPictureInPicture' in window));
         }
+        const popBtn = document.getElementById('btnMiniPopout');
+        if (popBtn) {
+          const isStandalone = new URLSearchParams(window.location.search).get('mini') === '1';
+          popBtn.classList.toggle('hidden', isStandalone);
+        }
         syncMiniPlayerUI();
-        showToast('ミニ表示に切り替えました（Escで通常表示）');
+        if (!silent) showToast('ミニ表示に切り替えました（Escで通常表示）');
       }
 
       function exitInPageMiniMode() {
         document.body.classList.remove('mini-mode');
+        if (new URLSearchParams(window.location.search).get('mini') === '1') {
+          const url = new URL(window.location.href);
+          url.searchParams.delete('mini');
+          url.searchParams.delete('scene');
+          url.searchParams.delete('song');
+          url.searchParams.delete('vol');
+          window.history.replaceState({}, '', url.pathname);
+        }
         resizeCanvas();
+      }
+
+      function openStandaloneMiniWindow() {
+        const url = new URL(window.location.href);
+        url.searchParams.set('mini', '1');
+        url.searchParams.set('scene', state.sceneId);
+        url.searchParams.set('song', state.melodyPattern);
+        url.searchParams.set('vol', String(state.masterVolume));
+        const popup = window.open(url.toString(), 'classbgm_mini', 'popup=yes,width=360,height=330,resizable=yes');
+        if (popup) {
+          if (state.isPlaying) stopPlayback(0.4);
+          if (pipWindow && !pipWindow.closed) pipWindow.close();
+          showToast('独立ミニウィンドウを開きました（元の画面を閉じても残ります）');
+        } else {
+          showToast('ポップアップがブロックされました。ブラウザの許可設定をご確認ください');
+        }
       }
 
       async function openDocumentPiP() {
@@ -3008,39 +3057,49 @@
           return;
         }
         try {
-          pipWindow = await window.documentPictureInPicture.requestWindow({ width: 368, height: 288 });
+          pipWindow = await window.documentPictureInPicture.requestWindow({ width: 356, height: 286 });
           document.body.classList.remove('mini-mode');
           const d = pipWindow.document;
           d.title = 'ClassBGM ミニプレイヤー';
           d.head.innerHTML = `<style>
             * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', 'Noto Sans JP', system-ui, sans-serif; }
-            body { background: #f6f7f4; color: #1f2937; padding: 10px; user-select: none; }
-            .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 11px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 2px 8px rgba(15,23,42,0.06); }
-            .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-            .meta { display: flex; align-items: center; gap: 8px; min-width: 0; }
-            .dot { width: 9px; height: 9px; border-radius: 999px; background: #94a3b8; flex-shrink: 0; }
-            .title { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-            .sub { font-size: 11px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-            .mid { display: flex; align-items: center; gap: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 8px 10px; }
-            .play { width: 42px; height: 42px; border-radius: 11px; border: none; background: #2f6f5e; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+            html, body { width: 100%; overflow-x: hidden; background: #f6f7f4; color: #1f2937; user-select: none; }
+            body { padding: 8px; }
+            .card { width: 100%; min-width: 0; overflow: hidden; background: #fff; border: 1px solid #e2e8f0; border-radius: 13px; padding: 10px; display: flex; flex-direction: column; gap: 7px; box-shadow: 0 2px 8px rgba(15,23,42,0.06); }
+            .top { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+            .meta { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1; }
+            .top-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+            .dot { width: 8px; height: 8px; border-radius: 999px; background: #94a3b8; flex-shrink: 0; }
+            .title { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .sub { font-size: 10px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .mid { display: flex; align-items: center; gap: 8px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 11px; padding: 7px 9px; min-width: 0; }
+            .play { width: 38px; height: 38px; border-radius: 10px; border: none; background: #2f6f5e; color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
             .play:hover { background: #245749; }
             .tbox { flex: 1; min-width: 0; }
-            .trow { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-            .time { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
-            .bar { margin-top: 7px; height: 5px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+            .trow { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; min-width: 0; }
+            .time { font-size: clamp(17px, 7vw, 23px); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+            .bar { margin-top: 6px; height: 5px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
             .prog { height: 100%; background: #2f6f5e; width: 100%; transition: width 0.3s; }
-            .meter { display: flex; align-items: center; gap: 7px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 4px 8px; }
-            .mlabel { font-size: 9px; font-weight: 700; color: #94a3b8; letter-spacing: 0.05em; flex-shrink: 0; }
-            .meter canvas { width: 100%; height: 20px; display: block; }
-            .selects { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-            .sel { width: 100%; min-width: 0; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; border-radius: 8px; padding: 5px 6px; font-size: 11px; font-weight: 600; cursor: pointer; }
-            .bot { display: flex; align-items: center; gap: 6px; }
-            .btn { border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; border-radius: 9px; padding: 6px 10px; font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+            .meter { display: flex; align-items: center; gap: 6px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 9px; padding: 4px 7px; min-width: 0; overflow: hidden; }
+            .mlabel { font-size: 9px; font-weight: 700; color: #94a3b8; letter-spacing: 0.04em; flex-shrink: 0; }
+            .meter canvas { flex: 1; min-width: 0; width: 100%; height: 18px; display: block; }
+            .selects { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; min-width: 0; }
+            .sel { width: 100%; min-width: 0; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; border-radius: 8px; padding: 5px 5px; font-size: 11px; font-weight: 600; cursor: pointer; }
+            .bot { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; min-width: 0; }
+            .btn { border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; border-radius: 8px; padding: 5px 8px; font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap; }
             .btn:hover { background: #e2e8f0; }
             .btn.duck.on { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
-            .vol { display: flex; align-items: center; gap: 5px; flex: 1; min-width: 0; margin-left: 2px; }
-            .vol input { width: 100%; accent-color: #2f6f5e; cursor: pointer; }
-            .vol span { font-size: 11px; color: #475569; font-weight: 600; width: 28px; text-align: right; font-variant-numeric: tabular-nums; }
+            .vol { display: flex; align-items: center; gap: 4px; flex: 1; min-width: 82px; }
+            .vol input { width: 100%; min-width: 0; accent-color: #2f6f5e; cursor: pointer; }
+            .vol span { font-size: 10px; color: #475569; font-weight: 600; width: 26px; text-align: right; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+            @media (max-width: 280px) {
+              body { padding: 5px; }
+              .card { padding: 7px; gap: 5px; }
+              .btn { padding: 4px 6px; font-size: 10px; }
+              .play { width: 32px; height: 32px; font-size: 12px; }
+              .selects { grid-template-columns: 1fr; }
+              .mlabel { display: none; }
+            }
           </style>`;
           d.body.innerHTML = `<div class="card">
             <div class="top">
@@ -3051,7 +3110,10 @@
                   <div id="pipSong" class="sub"></div>
                 </div>
               </div>
-              <button id="pipClose" class="btn" type="button">通常画面</button>
+              <div class="top-actions">
+                <button id="pipPopout" class="btn" type="button" title="親画面を閉じても残る独立小窓を開きます">独立小窓</button>
+                <button id="pipClose" class="btn" type="button">戻す</button>
+              </div>
             </div>
             <div class="mid">
               <button id="pipPlay" class="play" type="button">▶</button>
@@ -3065,7 +3127,7 @@
             </div>
             <div class="meter">
               <span class="mlabel">LEVEL</span>
-              <canvas id="pipMeterCanvas" width="260" height="20"></canvas>
+              <canvas id="pipMeterCanvas" width="200" height="18"></canvas>
             </div>
             <div class="selects">
               <select id="pipSceneSelect" class="sel" aria-label="シーン切替">${buildSceneOptionsHtml()}</select>
@@ -3095,6 +3157,7 @@
           d.getElementById('pipChime').addEventListener('click', playChime);
           d.getElementById('pipSceneSelect').addEventListener('change', (e) => selectScene(e.target.value));
           d.getElementById('pipSongSelect').addEventListener('change', (e) => selectMelodyPattern(e.target.value));
+          d.getElementById('pipPopout').addEventListener('click', openStandaloneMiniWindow);
           d.getElementById('pipClose').addEventListener('click', () => {
             if (pipWindow && !pipWindow.closed) pipWindow.close();
           });
@@ -3284,6 +3347,7 @@
       });
       document.getElementById('btnExitMiniMode').addEventListener('click', exitInPageMiniMode);
       document.getElementById('btnMiniFloatPip').addEventListener('click', openDocumentPiP);
+      document.getElementById('btnMiniPopout').addEventListener('click', openStandaloneMiniWindow);
       document.getElementById('btnMiniPlay').addEventListener('click', togglePlayback);
       document.getElementById('btnMiniTimer').addEventListener('click', toggleTimer);
       document.getElementById('btnMiniDuck').addEventListener('click', toggleDucking);
@@ -3340,6 +3404,35 @@
 
       // Init
       window.addEventListener('resize', resizeCanvas);
+      const initParams = new URLSearchParams(window.location.search);
+      const initScene = initParams.get('scene');
+      if (initScene && SCENES.some((s) => s.id === initScene)) {
+        const sc = SCENES.find((s) => s.id === initScene);
+        state.sceneId = sc.id;
+        state.mixer = { ...sc.mixer };
+        state.activityText = sc.activityDefault;
+        document.getElementById('currentSceneTitle').textContent = sc.name;
+        document.getElementById('currentSceneDesc').textContent = sc.shortDesc;
+        document.getElementById('activityInput').value = sc.activityDefault;
+      }
+      const initSong = initParams.get('song');
+      if (initSong && MELODY_PATTERN_LABELS[initSong]) {
+        state.melodyPattern = initSong;
+        document.querySelectorAll('.pattern-btn').forEach((b) => {
+          const active = b.dataset.pattern === state.melodyPattern;
+          const idleTone = PATTERN_IDLE_CLASSES[b.dataset.pattern] || 'bg-slate-100 text-slate-600 hover:bg-slate-200';
+          b.className = active
+            ? 'pattern-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-700 text-white shadow-sm transition cursor-pointer'
+            : `pattern-btn px-2.5 py-1 rounded-lg text-xs font-medium ${idleTone} transition cursor-pointer`;
+        });
+      }
+      const initVol = Number(initParams.get('vol'));
+      if (!Number.isNaN(initVol) && initParams.has('vol')) {
+        state.masterVolume = Math.max(0, Math.min(100, initVol));
+        document.getElementById('masterVolume').value = String(state.masterVolume);
+        document.getElementById('masterVolLabel').textContent = state.masterVolume + '%';
+      }
+
       renderSceneCards();
       renderMixerSliders();
       updatePlaybackUI();
@@ -3347,6 +3440,9 @@
       resizeCanvas();
       drawVisualizer();
       if (window.lucide) lucide.createIcons();
+      if (initParams.get('mini') === '1') {
+        enterInPageMiniMode(true);
+      }
     })();
   </script>
 </body>

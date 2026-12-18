@@ -3057,7 +3057,7 @@
           return;
         }
         try {
-          pipWindow = await window.documentPictureInPicture.requestWindow({ width: 344, height: 326 });
+          pipWindow = await window.documentPictureInPicture.requestWindow({ width: 344, height: 358 });
           document.body.classList.remove('mini-mode');
           const d = pipWindow.document;
           d.title = 'ClassBGM ミニプレイヤー';
@@ -3065,15 +3065,20 @@
             * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif; }
             html, body { width: 100%; overflow-x: hidden; background: #f6f7f4; color: #1f2937; user-select: none; -webkit-font-smoothing: antialiased; }
             body { padding: 8px; }
-            .card { width: 100%; min-width: 0; overflow: hidden; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 4px 14px rgba(15,23,42,0.08); }
+            .card { width: 100%; min-width: 0; overflow: hidden; background: #ffffff; border: 1px solid #d5e2dc; border-radius: 16px; display: flex; flex-direction: column; box-shadow: 0 4px 14px rgba(15,23,42,0.08); }
+            .brand-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 11px; background: linear-gradient(135deg, #2f6f5e 0%, #235648 100%); color: #ffffff; min-width: 0; }
+            .brand-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
+            .brand-icon { width: 22px; height: 22px; border-radius: 7px; background: rgba(255,255,255,0.18); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+            .brand-name { font-size: 12px; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .top-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+            .top-btn { border: 1px solid rgba(255,255,255,0.28); background: rgba(255,255,255,0.14); color: #ffffff; border-radius: 8px; padding: 3px 8px; font-size: 11px; font-weight: 500; cursor: pointer; white-space: nowrap; transition: background 0.15s; }
+            .top-btn:hover { background: rgba(255,255,255,0.26); }
+            .body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 9px; min-width: 0; }
             .top { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
             .meta { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
-            .top-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
-            .dot { width: 10px; height: 10px; border-radius: 999px; background: #94a3b8; flex-shrink: 0; }
+            .dot { width: 9px; height: 9px; border-radius: 999px; background: #94a3b8; flex-shrink: 0; }
             .title { font-size: 13px; font-weight: 700; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
             .sub { font-size: 11px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-            .top-btn { border: 1px solid transparent; background: #f1f5f9; color: #334155; border-radius: 8px; padding: 4px 8px; font-size: 11px; font-weight: 500; cursor: pointer; white-space: nowrap; transition: background 0.15s; }
-            .top-btn:hover { background: #e2e8f0; }
             .mid { display: flex; align-items: center; gap: 10px; background: #f8fafc; border: 1px solid rgba(226,232,240,0.85); border-radius: 12px; padding: 8px 10px; min-width: 0; }
             .play { width: 40px; height: 40px; border-radius: 12px; border: none; background: #047857; color: #ffffff; font-size: 14px; font-weight: 700; cursor: pointer; flex-shrink: 0; box-shadow: 0 1px 2px rgba(0,0,0,0.08); transition: background 0.15s; }
             .play:hover { background: #065f46; }
@@ -3100,53 +3105,62 @@
             .vol-val { font-size: 11px; color: #475569; font-weight: 600; width: 28px; text-align: right; font-variant-numeric: tabular-nums; flex-shrink: 0; }
             @media (max-width: 270px) {
               body { padding: 6px; }
-              .card { padding: 9px; gap: 7px; }
+              .brand-bar { padding: 6px 9px; }
+              .body { padding: 8px 9px 9px; gap: 7px; }
               .selects { grid-template-columns: 1fr; }
               .play { width: 34px; height: 34px; font-size: 12px; }
-              .top-btn { padding: 3px 6px; font-size: 10px; }
+              .top-btn { padding: 2px 6px; font-size: 10px; }
               .action-btn { padding: 6px 6px; font-size: 11px; }
             }
           </style>`;
           d.body.innerHTML = `<div class="card">
-            <div class="top">
-              <div class="meta">
-                <span id="pipDot" class="dot"></span>
-                <div style="min-width:0">
-                  <div id="pipScene" class="title"></div>
-                  <div id="pipSong" class="sub"></div>
-                </div>
+            <div class="brand-bar">
+              <div class="brand-left">
+                <span class="brand-icon">♫</span>
+                <span class="brand-name">ClassBGM</span>
               </div>
               <div class="top-actions">
                 <button id="pipPopout" class="top-btn" type="button" title="親画面を閉じても残る独立小窓を開きます">独立小窓</button>
                 <button id="pipClose" class="top-btn" type="button">通常表示</button>
               </div>
             </div>
-            <div class="mid">
-              <button id="pipPlay" class="play" type="button">▶</button>
-              <div class="tbox">
-                <div class="trow">
-                  <span id="pipTimer" class="time">10:00</span>
-                  <button id="pipTimerBtn" class="timer-btn" type="button">開始</button>
+            <div class="body">
+              <div class="top">
+                <div class="meta">
+                  <span id="pipDot" class="dot"></span>
+                  <div style="min-width:0">
+                    <div id="pipScene" class="title"></div>
+                    <div id="pipSong" class="sub"></div>
+                  </div>
                 </div>
-                <div class="bar"><div id="pipProg" class="prog"></div></div>
               </div>
-            </div>
-            <div class="meter">
-              <span class="mlabel">LEVEL</span>
-              <canvas id="pipMeterCanvas" width="200" height="18"></canvas>
-            </div>
-            <div class="selects">
-              <select id="pipSceneSelect" class="sel" aria-label="授業シーン切替">${buildSceneOptionsHtml()}</select>
-              <select id="pipSongSelect" class="sel" aria-label="メロディ切替">${buildSongOptionsHtml()}</select>
-            </div>
-            <div class="actions">
-              <button id="pipDuck" class="action-btn duck" type="button">お話モード</button>
-              <button id="pipChime" class="action-btn" type="button">チャイム</button>
-            </div>
-            <div class="vol-row">
-              <span class="vol-label">音量</span>
-              <input id="pipVol" type="range" min="0" max="100" value="${state.masterVolume}" aria-label="音量" />
-              <span id="pipVolLabel" class="vol-val">${state.masterVolume}%</span>
+              <div class="mid">
+                <button id="pipPlay" class="play" type="button">▶</button>
+                <div class="tbox">
+                  <div class="trow">
+                    <span id="pipTimer" class="time">10:00</span>
+                    <button id="pipTimerBtn" class="timer-btn" type="button">開始</button>
+                  </div>
+                  <div class="bar"><div id="pipProg" class="prog"></div></div>
+                </div>
+              </div>
+              <div class="meter">
+                <span class="mlabel">LEVEL</span>
+                <canvas id="pipMeterCanvas" width="200" height="18"></canvas>
+              </div>
+              <div class="selects">
+                <select id="pipSceneSelect" class="sel" aria-label="授業シーン切替">${buildSceneOptionsHtml()}</select>
+                <select id="pipSongSelect" class="sel" aria-label="メロディ切替">${buildSongOptionsHtml()}</select>
+              </div>
+              <div class="actions">
+                <button id="pipDuck" class="action-btn duck" type="button">お話モード</button>
+                <button id="pipChime" class="action-btn" type="button">チャイム</button>
+              </div>
+              <div class="vol-row">
+                <span class="vol-label">音量</span>
+                <input id="pipVol" type="range" min="0" max="100" value="${state.masterVolume}" aria-label="音量" />
+                <span id="pipVolLabel" class="vol-val">${state.masterVolume}%</span>
+              </div>
             </div>
           </div>`;
 

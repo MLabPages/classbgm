@@ -208,15 +208,25 @@
         </button>
       </div>
 
-      <div class="flex items-center gap-2.5">
+      <!-- Live Mini Audio Level Meter -->
+      <div class="flex items-center gap-2 bg-slate-50 rounded-xl border border-slate-200/70 px-2.5 py-1.5">
+        <span class="text-[10px] font-bold text-slate-400 tracking-wider shrink-0">LEVEL</span>
+        <canvas id="miniMeterCanvas" width="260" height="22" class="w-full h-[22px] block"></canvas>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2">
         <select id="miniSceneSelect" aria-label="授業シーン切替"
-          class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 font-medium focus:outline-none focus:border-emerald-600 cursor-pointer">
+          class="w-full min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 font-medium focus:outline-none focus:border-emerald-600 cursor-pointer">
         </select>
-        <div class="flex items-center gap-1.5 w-32 shrink-0">
-          <span class="text-[11px] text-slate-500">音量</span>
-          <input id="miniVolume" type="range" min="0" max="100" value="65" class="w-full" aria-label="ミニ音量" />
-          <span id="miniVolLabel" class="text-[11px] font-semibold text-slate-600 w-7 text-right tabular-nums">65%</span>
-        </div>
+        <select id="miniSongSelect" aria-label="メロディ切替"
+          class="w-full min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 font-medium focus:outline-none focus:border-emerald-600 cursor-pointer">
+        </select>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span class="text-[11px] text-slate-500 shrink-0">音量</span>
+        <input id="miniVolume" type="range" min="0" max="100" value="65" class="w-full" aria-label="ミニ音量" />
+        <span id="miniVolLabel" class="text-[11px] font-semibold text-slate-600 w-8 text-right tabular-nums shrink-0">65%</span>
       </div>
     </div>
   </section>
@@ -2684,7 +2694,48 @@
           canvasCtx.fill();
         }
         canvasCtx.globalAlpha = 1;
+        drawMiniMeterOnCanvas(document.getElementById('miniMeterCanvas'), dataArray, scene.color);
         requestAnimationFrame(drawVisualizer);
+      }
+
+      function drawMiniMeterOnCanvas(targetCanvas, precomputedData, accentColor) {
+        if (!targetCanvas) return;
+        const mctx = targetCanvas.getContext('2d');
+        if (!mctx) return;
+        const mw = targetCanvas.width;
+        const mh = targetCanvas.height;
+        mctx.clearRect(0, 0, mw, mh);
+
+        let freqData = precomputedData;
+        if (!freqData && audio.analyser && state.isPlaying) {
+          freqData = new Uint8Array(audio.analyser.frequencyBinCount);
+          audio.analyser.getByteFrequencyData(freqData);
+        }
+
+        const bars = 20;
+        const gap = 3;
+        const bw = Math.max(3, (mw - gap * (bars + 1)) / bars);
+        const volScale = state.isMuted ? 0 : Math.max(0.15, state.masterVolume / 100);
+
+        for (let i = 0; i < bars; i++) {
+          let level = 0.08;
+          if (freqData && state.isPlaying && !state.isMuted) {
+            const bin = Math.min(freqData.length - 1, Math.floor((i / bars) * (freqData.length * 0.65)));
+            const raw = (freqData[bin] / 255) * volScale;
+            level = Math.max(0.10, Math.min(1, raw * (state.isDucked ? 0.45 : 1.15) + 0.06 * Math.sin(vizPhase + i * 0.45)));
+          }
+          const bh = Math.max(3, level * (mh - 4));
+          const x = gap + i * (bw + gap);
+          const y = mh - bh - 2;
+          mctx.fillStyle = state.isPlaying && !state.isMuted
+            ? (state.isDucked ? '#f59e0b' : (accentColor || '#2f6f5e'))
+            : '#cbd5e1';
+          mctx.globalAlpha = state.isPlaying && !state.isMuted ? 0.85 : 0.5;
+          mctx.beginPath();
+          mctx.roundRect(x, y, bw, bh, 2);
+          mctx.fill();
+        }
+        mctx.globalAlpha = 1;
       }
 
       // ==========================================
@@ -2841,17 +2892,24 @@
         return MELODY_PATTERN_LABELS[state.melodyPattern] || state.melodyPattern;
       }
 
+      function buildSceneOptionsHtml() {
+        return SCENES.map((sc) =>
+          `<option value="${sc.id}"${sc.id === state.sceneId ? ' selected' : ''}>${sc.name}</option>`
+        ).join('');
+      }
+
+      function buildSongOptionsHtml() {
+        const classic = ['sunny', 'cafe', 'breeze', 'playful', 'starlight', 'twilight'];
+        const genres = ['bossa', 'lofi', 'waltz', 'chiptune', 'wamodern', 'ambient'];
+        const opt = (id) => `<option value="${id}"${id === state.melodyPattern ? ' selected' : ''}>${MELODY_PATTERN_LABELS[id]}</option>`;
+        return `${opt('auto')}<optgroup label="定番">${classic.map(opt).join('')}</optgroup><optgroup label="雰囲気チェンジ">${genres.map(opt).join('')}</optgroup>`;
+      }
+
       function populateMiniSceneSelect() {
         const sel = document.getElementById('miniSceneSelect');
-        if (!sel) return;
-        sel.innerHTML = '';
-        SCENES.forEach((sc) => {
-          const opt = document.createElement('option');
-          opt.value = sc.id;
-          opt.textContent = sc.name;
-          if (sc.id === state.sceneId) opt.selected = true;
-          sel.appendChild(opt);
-        });
+        if (sel) sel.innerHTML = buildSceneOptionsHtml();
+        const songSel = document.getElementById('miniSongSelect');
+        if (songSel) songSel.innerHTML = buildSongOptionsHtml();
       }
 
       function syncMiniPlayerUI() {
@@ -2888,6 +2946,8 @@
         if (miniVol) miniVol.value = String(state.masterVolume);
         if (miniVolLabel) miniVolLabel.textContent = state.masterVolume + '%';
         if (miniSceneSel && miniSceneSel.value !== state.sceneId) miniSceneSel.value = state.sceneId;
+        const miniSongSel = document.getElementById('miniSongSelect');
+        if (miniSongSel && miniSongSel.value !== state.melodyPattern) miniSongSel.value = state.melodyPattern;
 
         // 2. Sync Document Picture-in-Picture floating window if open
         if (pipWindow && !pipWindow.closed) {
@@ -2902,6 +2962,8 @@
           const pDuck = d.getElementById('pipDuck');
           const pVol = d.getElementById('pipVol');
           const pVolLabel = d.getElementById('pipVolLabel');
+          const pSceneSel = d.getElementById('pipSceneSelect');
+          const pSongSel = d.getElementById('pipSongSelect');
           if (pDot) pDot.style.background = state.isPlaying ? '#10b981' : '#94a3b8';
           if (pScene) pScene.textContent = scene.name;
           if (pSong) pSong.textContent = songLabel;
@@ -2915,6 +2977,8 @@
           }
           if (pVol) pVol.value = String(state.masterVolume);
           if (pVolLabel) pVolLabel.textContent = state.masterVolume + '%';
+          if (pSceneSel && pSceneSel.value !== state.sceneId) pSceneSel.value = state.sceneId;
+          if (pSongSel && pSongSel.value !== state.melodyPattern) pSongSel.value = state.melodyPattern;
         }
       }
 
@@ -2944,14 +3008,14 @@
           return;
         }
         try {
-          pipWindow = await window.documentPictureInPicture.requestWindow({ width: 356, height: 214 });
+          pipWindow = await window.documentPictureInPicture.requestWindow({ width: 368, height: 288 });
           document.body.classList.remove('mini-mode');
           const d = pipWindow.document;
           d.title = 'ClassBGM ミニプレイヤー';
           d.head.innerHTML = `<style>
             * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', 'Noto Sans JP', system-ui, sans-serif; }
-            body { background: #f6f7f4; color: #1f2937; padding: 12px; user-select: none; }
-            .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 2px 8px rgba(15,23,42,0.06); }
+            body { background: #f6f7f4; color: #1f2937; padding: 10px; user-select: none; }
+            .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 11px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 2px 8px rgba(15,23,42,0.06); }
             .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
             .meta { display: flex; align-items: center; gap: 8px; min-width: 0; }
             .dot { width: 9px; height: 9px; border-radius: 999px; background: #94a3b8; flex-shrink: 0; }
@@ -2965,6 +3029,11 @@
             .time { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
             .bar { margin-top: 7px; height: 5px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
             .prog { height: 100%; background: #2f6f5e; width: 100%; transition: width 0.3s; }
+            .meter { display: flex; align-items: center; gap: 7px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 4px 8px; }
+            .mlabel { font-size: 9px; font-weight: 700; color: #94a3b8; letter-spacing: 0.05em; flex-shrink: 0; }
+            .meter canvas { width: 100%; height: 20px; display: block; }
+            .selects { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+            .sel { width: 100%; min-width: 0; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; border-radius: 8px; padding: 5px 6px; font-size: 11px; font-weight: 600; cursor: pointer; }
             .bot { display: flex; align-items: center; gap: 6px; }
             .btn { border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; border-radius: 9px; padding: 6px 10px; font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap; }
             .btn:hover { background: #e2e8f0; }
@@ -2994,6 +3063,14 @@
                 <div class="bar"><div id="pipProg" class="prog"></div></div>
               </div>
             </div>
+            <div class="meter">
+              <span class="mlabel">LEVEL</span>
+              <canvas id="pipMeterCanvas" width="260" height="20"></canvas>
+            </div>
+            <div class="selects">
+              <select id="pipSceneSelect" class="sel" aria-label="シーン切替">${buildSceneOptionsHtml()}</select>
+              <select id="pipSongSelect" class="sel" aria-label="メロディ切替">${buildSongOptionsHtml()}</select>
+            </div>
             <div class="bot">
               <button id="pipDuck" class="btn duck" type="button">お話</button>
               <button id="pipChime" class="btn" type="button">チャイム</button>
@@ -3004,10 +3081,20 @@
             </div>
           </div>`;
 
+          const tickPipMeter = () => {
+            if (!pipWindow || pipWindow.closed) return;
+            const pc = pipWindow.document.getElementById('pipMeterCanvas');
+            drawMiniMeterOnCanvas(pc, null, getCurrentScene().color);
+            pipWindow.requestAnimationFrame(tickPipMeter);
+          };
+          pipWindow.requestAnimationFrame(tickPipMeter);
+
           d.getElementById('pipPlay').addEventListener('click', togglePlayback);
           d.getElementById('pipTimerBtn').addEventListener('click', toggleTimer);
           d.getElementById('pipDuck').addEventListener('click', toggleDucking);
           d.getElementById('pipChime').addEventListener('click', playChime);
+          d.getElementById('pipSceneSelect').addEventListener('change', (e) => selectScene(e.target.value));
+          d.getElementById('pipSongSelect').addEventListener('change', (e) => selectMelodyPattern(e.target.value));
           d.getElementById('pipClose').addEventListener('click', () => {
             if (pipWindow && !pipWindow.closed) pipWindow.close();
           });
@@ -3127,27 +3214,30 @@
         ambient: 'bg-sky-50 text-sky-800 hover:bg-sky-100'
       };
 
-      document.querySelectorAll('.pattern-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          state.melodyPattern = btn.dataset.pattern;
-          audio.stepIndex = 0;
-          audio.chordIndex = 0;
-          document.querySelectorAll('.pattern-btn').forEach((b) => {
-            const active = b.dataset.pattern === state.melodyPattern;
-            const idleTone = PATTERN_IDLE_CLASSES[b.dataset.pattern] || 'bg-slate-100 text-slate-600 hover:bg-slate-200';
-            b.className = active
-              ? 'pattern-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-700 text-white shadow-sm transition cursor-pointer'
-              : `pattern-btn px-2.5 py-1 rounded-lg text-xs font-medium ${idleTone} transition cursor-pointer`;
-          });
-          if (!state.isPlaying) {
-            startPlayback();
-          } else {
-            clearTimeout(audio.schedulerId);
-            scheduleNextMusicStep();
-          }
-          showToast(`メロディ: ${MELODY_PATTERN_LABELS[state.melodyPattern] || state.melodyPattern}`);
-          syncMiniPlayerUI();
+      function selectMelodyPattern(patternId) {
+        if (!MELODY_PATTERN_LABELS[patternId]) return;
+        state.melodyPattern = patternId;
+        audio.stepIndex = 0;
+        audio.chordIndex = 0;
+        document.querySelectorAll('.pattern-btn').forEach((b) => {
+          const active = b.dataset.pattern === state.melodyPattern;
+          const idleTone = PATTERN_IDLE_CLASSES[b.dataset.pattern] || 'bg-slate-100 text-slate-600 hover:bg-slate-200';
+          b.className = active
+            ? 'pattern-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-700 text-white shadow-sm transition cursor-pointer'
+            : `pattern-btn px-2.5 py-1 rounded-lg text-xs font-medium ${idleTone} transition cursor-pointer`;
         });
+        if (!state.isPlaying) {
+          startPlayback();
+        } else {
+          clearTimeout(audio.schedulerId);
+          scheduleNextMusicStep();
+        }
+        showToast(`メロディ: ${MELODY_PATTERN_LABELS[state.melodyPattern] || state.melodyPattern}`);
+        syncMiniPlayerUI();
+      }
+
+      document.querySelectorAll('.pattern-btn').forEach((btn) => {
+        btn.addEventListener('click', () => selectMelodyPattern(btn.dataset.pattern));
       });
 
       document.getElementById('btnResetMixer').addEventListener('click', () => {
@@ -3199,6 +3289,7 @@
       document.getElementById('btnMiniDuck').addEventListener('click', toggleDucking);
       document.getElementById('btnMiniChime').addEventListener('click', playChime);
       document.getElementById('miniSceneSelect').addEventListener('change', (e) => selectScene(e.target.value));
+      document.getElementById('miniSongSelect').addEventListener('change', (e) => selectMelodyPattern(e.target.value));
       document.getElementById('miniVolume').addEventListener('input', (e) => {
         const mainSlider = document.getElementById('masterVolume');
         if (mainSlider) {

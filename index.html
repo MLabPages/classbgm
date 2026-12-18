@@ -96,6 +96,16 @@
     .playing-dot {
       animation: softPulse 2.2s ease-in-out infinite;
     }
+
+    /* Compact Mini Player Mode */
+    body.mini-mode > header,
+    body.mini-mode > main,
+    body.mini-mode > footer {
+      display: none !important;
+    }
+    body.mini-mode #miniPlayerView {
+      display: flex !important;
+    }
   </style>
   <script defer src="./home-add.js"></script>
 </head>
@@ -127,6 +137,12 @@
           <i data-lucide="bell-ring" class="w-4 h-4 text-emerald-700"></i>
           <span>チャイム</span>
         </button>
+        <button id="btnMiniMode" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
+          title="スライドの手前に浮かべるミニプレイヤー（非対応環境ではコンパクト表示）">
+          <i data-lucide="picture-in-picture-2" class="w-4 h-4 text-emerald-700"></i>
+          <span class="hidden sm:inline">ミニ表示</span>
+        </button>
         <button id="btnProjectorMode" type="button"
           class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/80 transition cursor-pointer"
           title="教室スクリーン向けの大きく見やすい表示に切り替え">
@@ -136,6 +152,74 @@
       </div>
     </div>
   </header>
+
+  <!-- Compact Mini Player View (In-Page Fallback / Compact Window Mode) -->
+  <section id="miniPlayerView" class="hidden min-h-screen w-full items-center justify-center p-3 bg-[#f6f7f4]">
+    <div class="w-full max-w-sm bg-white rounded-2xl border border-slate-200 shadow-lg p-4 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="miniStatusDot" class="w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0"></span>
+          <div class="min-w-0">
+            <div id="miniSceneTitle" class="text-sm font-bold text-slate-800 truncate">自習・集中</div>
+            <div id="miniSongLabel" class="text-[11px] text-slate-500 truncate">おまかせ（ローテ）</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btnMiniFloatPip" type="button"
+            class="hidden px-2 py-1 rounded-lg text-[11px] font-medium bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition cursor-pointer"
+            title="他のウィンドウの常に手前に浮かべます">
+            手前に浮かべる
+          </button>
+          <button id="btnExitMiniMode" type="button"
+            class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+            通常表示
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3 bg-slate-50 rounded-xl border border-slate-200/70 px-3 py-2.5">
+        <button id="btnMiniPlay" type="button"
+          class="w-11 h-11 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white flex items-center justify-center shadow-sm transition shrink-0 cursor-pointer"
+          aria-label="ミニ再生・停止">
+          <span id="miniPlayGlyph" class="text-base leading-none font-bold">▶</span>
+        </button>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-baseline justify-between gap-2">
+            <span id="miniTimerDisplay" class="text-2xl font-bold tracking-tight text-slate-800 tabular-nums leading-none">10:00</span>
+            <button id="btnMiniTimer" type="button"
+              class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 transition cursor-pointer">
+              開始
+            </button>
+          </div>
+          <div class="mt-2 h-1.5 w-full rounded-full bg-slate-200 overflow-hidden">
+            <div id="miniTimerProgress" class="h-full bg-emerald-600 rounded-full transition-all duration-300" style="width: 100%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btnMiniDuck" type="button"
+          class="flex-1 px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer">
+          お話モード
+        </button>
+        <button id="btnMiniChime" type="button"
+          class="flex-1 px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer">
+          チャイム
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <select id="miniSceneSelect" aria-label="授業シーン切替"
+          class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-700 font-medium focus:outline-none focus:border-emerald-600 cursor-pointer">
+        </select>
+        <div class="flex items-center gap-1.5 w-32 shrink-0">
+          <span class="text-[11px] text-slate-500">音量</span>
+          <input id="miniVolume" type="range" min="0" max="100" value="65" class="w-full" aria-label="ミニ音量" />
+          <span id="miniVolLabel" class="text-[11px] font-semibold text-slate-600 w-7 text-right tabular-nums">65%</span>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <!-- Main Content -->
   <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-7 space-y-5">
@@ -2476,6 +2560,7 @@
           label.textContent = state.timerRemainingSec < state.timerTotalSec && state.timerRemainingSec > 0 ? '再開' : 'タイマー開始';
           projLabel.textContent = 'タイマー開始';
         }
+        syncMiniPlayerUI();
       }
 
       function setTimerMinutes(minutes) {
@@ -2698,6 +2783,7 @@
           clearTimeout(audio.schedulerId);
           scheduleNextMusicStep();
           showToast(`「${scene.name}」に切り替えました`);
+          syncMiniPlayerUI();
         }
       }
 
@@ -2742,6 +2828,204 @@
           btnDuck.classList.remove('duck-active');
           duckBtnLabel.textContent = 'お話モード';
           projDuckLabel.textContent = 'お話モード';
+        }
+        syncMiniPlayerUI();
+      }
+
+      // ==========================================
+      // Mini Player Mode (Document PiP + In-Page Compact)
+      // ==========================================
+      let pipWindow = null;
+
+      function getCurrentSongLabel() {
+        return MELODY_PATTERN_LABELS[state.melodyPattern] || state.melodyPattern;
+      }
+
+      function populateMiniSceneSelect() {
+        const sel = document.getElementById('miniSceneSelect');
+        if (!sel) return;
+        sel.innerHTML = '';
+        SCENES.forEach((sc) => {
+          const opt = document.createElement('option');
+          opt.value = sc.id;
+          opt.textContent = sc.name;
+          if (sc.id === state.sceneId) opt.selected = true;
+          sel.appendChild(opt);
+        });
+      }
+
+      function syncMiniPlayerUI() {
+        const scene = getCurrentScene();
+        const formatted = formatTime(state.timerRemainingSec);
+        const pct = state.timerTotalSec > 0 ? (state.timerRemainingSec / state.timerTotalSec) * 100 : 0;
+        const songLabel = getCurrentSongLabel();
+        const timerLabel = state.timerRunning ? '一時停止' : (state.timerRemainingSec < state.timerTotalSec && state.timerRemainingSec > 0 ? '再開' : '開始');
+
+        // 1. Sync in-page compact mini player
+        const miniDot = document.getElementById('miniStatusDot');
+        const miniScene = document.getElementById('miniSceneTitle');
+        const miniSong = document.getElementById('miniSongLabel');
+        const miniPlayGlyph = document.getElementById('miniPlayGlyph');
+        const miniTimer = document.getElementById('miniTimerDisplay');
+        const miniProgress = document.getElementById('miniTimerProgress');
+        const miniTimerBtn = document.getElementById('miniTimerBtn') || document.getElementById('btnMiniTimer');
+        const miniDuck = document.getElementById('btnMiniDuck');
+        const miniVol = document.getElementById('miniVolume');
+        const miniVolLabel = document.getElementById('miniVolLabel');
+        const miniSceneSel = document.getElementById('miniSceneSelect');
+
+        if (miniDot) miniDot.className = state.isPlaying ? 'w-2.5 h-2.5 rounded-full bg-emerald-500 playing-dot shrink-0' : 'w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0';
+        if (miniScene) miniScene.textContent = scene.name;
+        if (miniSong) miniSong.textContent = songLabel;
+        if (miniPlayGlyph) miniPlayGlyph.textContent = state.isPlaying ? '❚❚' : '▶';
+        if (miniTimer) miniTimer.textContent = formatted;
+        if (miniProgress) miniProgress.style.width = pct + '%';
+        if (miniTimerBtn) miniTimerBtn.textContent = timerLabel;
+        if (miniDuck) {
+          miniDuck.textContent = state.isDucked ? 'お話中（解除）' : 'お話モード';
+          miniDuck.classList.toggle('duck-active', state.isDucked);
+        }
+        if (miniVol) miniVol.value = String(state.masterVolume);
+        if (miniVolLabel) miniVolLabel.textContent = state.masterVolume + '%';
+        if (miniSceneSel && miniSceneSel.value !== state.sceneId) miniSceneSel.value = state.sceneId;
+
+        // 2. Sync Document Picture-in-Picture floating window if open
+        if (pipWindow && !pipWindow.closed) {
+          const d = pipWindow.document;
+          const pDot = d.getElementById('pipDot');
+          const pScene = d.getElementById('pipScene');
+          const pSong = d.getElementById('pipSong');
+          const pPlay = d.getElementById('pipPlay');
+          const pTimer = d.getElementById('pipTimer');
+          const pProg = d.getElementById('pipProg');
+          const pTimerBtn = d.getElementById('pipTimerBtn');
+          const pDuck = d.getElementById('pipDuck');
+          const pVol = d.getElementById('pipVol');
+          const pVolLabel = d.getElementById('pipVolLabel');
+          if (pDot) pDot.style.background = state.isPlaying ? '#10b981' : '#94a3b8';
+          if (pScene) pScene.textContent = scene.name;
+          if (pSong) pSong.textContent = songLabel;
+          if (pPlay) pPlay.textContent = state.isPlaying ? '❚❚' : '▶';
+          if (pTimer) pTimer.textContent = formatted;
+          if (pProg) pProg.style.width = pct + '%';
+          if (pTimerBtn) pTimerBtn.textContent = timerLabel;
+          if (pDuck) {
+            pDuck.textContent = state.isDucked ? 'お話中' : 'お話';
+            pDuck.className = state.isDucked ? 'btn duck on' : 'btn duck';
+          }
+          if (pVol) pVol.value = String(state.masterVolume);
+          if (pVolLabel) pVolLabel.textContent = state.masterVolume + '%';
+        }
+      }
+
+      function enterInPageMiniMode() {
+        populateMiniSceneSelect();
+        document.body.classList.add('mini-mode');
+        const floatBtn = document.getElementById('btnMiniFloatPip');
+        if (floatBtn) {
+          floatBtn.classList.toggle('hidden', !('documentPictureInPicture' in window));
+        }
+        syncMiniPlayerUI();
+        showToast('ミニ表示に切り替えました（Escで通常表示）');
+      }
+
+      function exitInPageMiniMode() {
+        document.body.classList.remove('mini-mode');
+        resizeCanvas();
+      }
+
+      async function openDocumentPiP() {
+        if (!('documentPictureInPicture' in window)) {
+          enterInPageMiniMode();
+          return;
+        }
+        if (pipWindow && !pipWindow.closed) {
+          pipWindow.focus();
+          return;
+        }
+        try {
+          pipWindow = await window.documentPictureInPicture.requestWindow({ width: 356, height: 214 });
+          document.body.classList.remove('mini-mode');
+          const d = pipWindow.document;
+          d.title = 'ClassBGM ミニプレイヤー';
+          d.head.innerHTML = `<style>
+            * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', 'Noto Sans JP', system-ui, sans-serif; }
+            body { background: #f6f7f4; color: #1f2937; padding: 12px; user-select: none; }
+            .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 2px 8px rgba(15,23,42,0.06); }
+            .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+            .meta { display: flex; align-items: center; gap: 8px; min-width: 0; }
+            .dot { width: 9px; height: 9px; border-radius: 999px; background: #94a3b8; flex-shrink: 0; }
+            .title { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .sub { font-size: 11px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .mid { display: flex; align-items: center; gap: 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 8px 10px; }
+            .play { width: 42px; height: 42px; border-radius: 11px; border: none; background: #2f6f5e; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; flex-shrink: 0; }
+            .play:hover { background: #245749; }
+            .tbox { flex: 1; min-width: 0; }
+            .trow { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+            .time { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+            .bar { margin-top: 7px; height: 5px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+            .prog { height: 100%; background: #2f6f5e; width: 100%; transition: width 0.3s; }
+            .bot { display: flex; align-items: center; gap: 6px; }
+            .btn { border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; border-radius: 9px; padding: 6px 10px; font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+            .btn:hover { background: #e2e8f0; }
+            .btn.duck.on { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+            .vol { display: flex; align-items: center; gap: 5px; flex: 1; min-width: 0; margin-left: 2px; }
+            .vol input { width: 100%; accent-color: #2f6f5e; cursor: pointer; }
+            .vol span { font-size: 11px; color: #475569; font-weight: 600; width: 28px; text-align: right; font-variant-numeric: tabular-nums; }
+          </style>`;
+          d.body.innerHTML = `<div class="card">
+            <div class="top">
+              <div class="meta">
+                <span id="pipDot" class="dot"></span>
+                <div style="min-width:0">
+                  <div id="pipScene" class="title"></div>
+                  <div id="pipSong" class="sub"></div>
+                </div>
+              </div>
+              <button id="pipClose" class="btn" type="button">通常画面</button>
+            </div>
+            <div class="mid">
+              <button id="pipPlay" class="play" type="button">▶</button>
+              <div class="tbox">
+                <div class="trow">
+                  <span id="pipTimer" class="time">10:00</span>
+                  <button id="pipTimerBtn" class="btn" type="button">開始</button>
+                </div>
+                <div class="bar"><div id="pipProg" class="prog"></div></div>
+              </div>
+            </div>
+            <div class="bot">
+              <button id="pipDuck" class="btn duck" type="button">お話</button>
+              <button id="pipChime" class="btn" type="button">チャイム</button>
+              <div class="vol">
+                <input id="pipVol" type="range" min="0" max="100" value="${state.masterVolume}" />
+                <span id="pipVolLabel">${state.masterVolume}%</span>
+              </div>
+            </div>
+          </div>`;
+
+          d.getElementById('pipPlay').addEventListener('click', togglePlayback);
+          d.getElementById('pipTimerBtn').addEventListener('click', toggleTimer);
+          d.getElementById('pipDuck').addEventListener('click', toggleDucking);
+          d.getElementById('pipChime').addEventListener('click', playChime);
+          d.getElementById('pipClose').addEventListener('click', () => {
+            if (pipWindow && !pipWindow.closed) pipWindow.close();
+          });
+          d.getElementById('pipVol').addEventListener('input', (e) => {
+            const v = Number(e.target.value);
+            const mainSlider = document.getElementById('masterVolume');
+            if (mainSlider) {
+              mainSlider.value = String(v);
+              mainSlider.dispatchEvent(new Event('input'));
+            }
+          });
+          pipWindow.addEventListener('pagehide', () => {
+            pipWindow = null;
+          });
+          syncMiniPlayerUI();
+          showToast('常に手前のミニプレイヤーを開きました');
+        } catch (_) {
+          enterInPageMiniMode();
         }
       }
 
@@ -2809,6 +3093,7 @@
         if (audio.ctx && audio.masterGain) {
           audio.masterGain.gain.setTargetAtTime(state.isMuted ? 0 : state.masterVolume / 100, audio.ctx.currentTime, 0.05);
         }
+        syncMiniPlayerUI();
       });
 
       document.getElementById('btnMute').addEventListener('click', () => {
@@ -2818,6 +3103,7 @@
         if (audio.ctx && audio.masterGain) {
           audio.masterGain.gain.setTargetAtTime(state.isMuted ? 0 : state.masterVolume / 100, audio.ctx.currentTime, 0.05);
         }
+        syncMiniPlayerUI();
       });
 
       document.querySelectorAll('.tempo-btn').forEach((btn) => {
@@ -2860,6 +3146,7 @@
             scheduleNextMusicStep();
           }
           showToast(`メロディ: ${MELODY_PATTERN_LABELS[state.melodyPattern] || state.melodyPattern}`);
+          syncMiniPlayerUI();
         });
       });
 
@@ -2897,6 +3184,29 @@
         document.getElementById('projActivityLabel').textContent = state.activityText || getCurrentScene().name;
       });
 
+      // Mini Player bindings
+      document.getElementById('btnMiniMode').addEventListener('click', () => {
+        if (document.body.classList.contains('mini-mode')) {
+          exitInPageMiniMode();
+        } else {
+          openDocumentPiP();
+        }
+      });
+      document.getElementById('btnExitMiniMode').addEventListener('click', exitInPageMiniMode);
+      document.getElementById('btnMiniFloatPip').addEventListener('click', openDocumentPiP);
+      document.getElementById('btnMiniPlay').addEventListener('click', togglePlayback);
+      document.getElementById('btnMiniTimer').addEventListener('click', toggleTimer);
+      document.getElementById('btnMiniDuck').addEventListener('click', toggleDucking);
+      document.getElementById('btnMiniChime').addEventListener('click', playChime);
+      document.getElementById('miniSceneSelect').addEventListener('change', (e) => selectScene(e.target.value));
+      document.getElementById('miniVolume').addEventListener('input', (e) => {
+        const mainSlider = document.getElementById('masterVolume');
+        if (mainSlider) {
+          mainSlider.value = e.target.value;
+          mainSlider.dispatchEvent(new Event('input'));
+        }
+      });
+
       // Projector Modal bindings
       const projectorModal = document.getElementById('projectorModal');
       document.getElementById('btnProjectorMode').addEventListener('click', () => {
@@ -2928,6 +3238,8 @@
           playChime();
         } else if (e.key === 'Escape' && state.audioModalOpen) {
           closeAudioModal();
+        } else if (e.key === 'Escape' && document.body.classList.contains('mini-mode')) {
+          exitInPageMiniMode();
         } else if (e.key === 'Escape' && state.projectorOpen) {
           state.projectorOpen = false;
           projectorModal.classList.add('hidden');

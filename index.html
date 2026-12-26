@@ -836,6 +836,7 @@
         stepIndex: 0,
         stepInBar: 0,
         barInSong: 0,
+        songStartedAt: 0,
         chordIndex: 0
       };
 
@@ -2365,9 +2366,13 @@
           if (audio.barInSong >= 8) {
             audio.barInSong = 0;
             if (state.melodyPattern === 'auto') {
-              const curIdx = Math.max(0, SONG_ORDER.indexOf(state.currentSongId));
-              state.currentSongId = SONG_ORDER[(curIdx + 1) % SONG_ORDER.length];
-              syncMiniPlayerUI();
+              const elapsedSec = audio.songStartedAt ? (Date.now() - audio.songStartedAt) / 1000 : 0;
+              if (elapsedSec >= 90) {
+                const curIdx = Math.max(0, SONG_ORDER.indexOf(state.currentSongId));
+                state.currentSongId = SONG_ORDER[(curIdx + 1) % SONG_ORDER.length];
+                audio.songStartedAt = Date.now();
+                syncMiniPlayerUI();
+              }
             }
           }
         }
@@ -2379,6 +2384,7 @@
         initAudioIfNeeded();
         if (state.isPlaying) return;
         state.isPlaying = true;
+        if (!audio.songStartedAt) audio.songStartedAt = Date.now();
         const now = audio.ctx.currentTime;
         audio.fadeGain.gain.cancelScheduledValues(now);
         audio.fadeGain.gain.setValueAtTime(Math.max(audio.fadeGain.gain.value, 0.0001), now);
@@ -2847,6 +2853,7 @@
         audio.stepIndex = 0;
         audio.stepInBar = 0;
         audio.barInSong = 0;
+        audio.songStartedAt = Date.now();
         if (state.melodyPattern === 'auto') {
           state.currentSongId = SCENE_DEFAULT_SONG[sceneId] || 'sunny';
         }
@@ -3332,8 +3339,12 @@
           audio.stepInBar = 0;
           audio.barInSong = 0;
           audio.chordIndex = 0;
-        } else if (!state.currentSongId || !SONGS[state.currentSongId]) {
-          state.currentSongId = SCENE_DEFAULT_SONG[state.sceneId] || 'sunny';
+          audio.songStartedAt = Date.now();
+        } else {
+          if (!state.currentSongId || !SONGS[state.currentSongId]) {
+            state.currentSongId = SCENE_DEFAULT_SONG[state.sceneId] || 'sunny';
+          }
+          if (!audio.songStartedAt) audio.songStartedAt = Date.now();
         }
         document.querySelectorAll('.pattern-btn').forEach((b) => {
           const active = b.dataset.pattern === state.melodyPattern;

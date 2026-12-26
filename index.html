@@ -803,6 +803,7 @@
         masterVolume: 65,
         tempoMode: 'normal',
         melodyPattern: 'auto',
+        currentSongId: 'sunny',
         mixer: { ...SCENES[0].mixer },
         timerTotalSec: 600,
         timerRemainingSec: 600,
@@ -833,6 +834,8 @@
         ambientNodes: {},
         schedulerId: null,
         stepIndex: 0,
+        stepInBar: 0,
+        barInSong: 0,
         chordIndex: 0
       };
 
@@ -2155,15 +2158,13 @@
 
       function resolveActiveSong(scene) {
         if (state.melodyPattern !== 'auto' && SONGS[state.melodyPattern]) {
+          state.currentSongId = state.melodyPattern;
           return SONGS[state.melodyPattern];
         }
-        // In auto mode, rotate cleanly across the 6 classic songs every 8 bars (64 steps)
-        const autoPool = ['sunny', 'cafe', 'breeze', 'playful', 'starlight', 'twilight'];
-        const startSongId = SCENE_DEFAULT_SONG[scene.id] || 'sunny';
-        const startIdx = Math.max(0, autoPool.indexOf(startSongId));
-        const songOffset = Math.floor(audio.stepIndex / 64);
-        const songId = autoPool[(startIdx + songOffset) % autoPool.length];
-        return SONGS[songId];
+        if (!state.currentSongId || !SONGS[state.currentSongId]) {
+          state.currentSongId = SCENE_DEFAULT_SONG[scene.id] || 'sunny';
+        }
+        return SONGS[state.currentSongId];
       }
 
       function scheduleNextMusicStep() {
@@ -2177,9 +2178,10 @@
         const stepMs = beatMs / 2; // 8th-note grid
         const stepSec = stepMs / 1000;
         const stepsPerBar = song.stepsPerBar || 8;
-        const stepInBar = audio.stepIndex % stepsPerBar;
-        const totalBarCount = Math.floor(audio.stepIndex / stepsPerBar);
-        const barIndex = totalBarCount % 8;
+        if (audio.stepInBar >= stepsPerBar) audio.stepInBar = 0;
+        if (audio.barInSong >= 8) audio.barInSong = 0;
+        const stepInBar = audio.stepInBar;
+        const barIndex = audio.barInSong;
         const chordMidi = song.chords[barIndex];
         const bassMidi = song.bass[barIndex];
         const melMidi = song.melody[barIndex][stepInBar];
@@ -2356,6 +2358,19 @@
         }
 
         audio.stepIndex++;
+        audio.stepInBar++;
+        if (audio.stepInBar >= stepsPerBar) {
+          audio.stepInBar = 0;
+          audio.barInSong++;
+          if (audio.barInSong >= 8) {
+            audio.barInSong = 0;
+            if (state.melodyPattern === 'auto') {
+              const curIdx = Math.max(0, SONG_ORDER.indexOf(state.currentSongId));
+              state.currentSongId = SONG_ORDER[(curIdx + 1) % SONG_ORDER.length];
+              syncMiniPlayerUI();
+            }
+          }
+        }
         clearTimeout(audio.schedulerId);
         audio.schedulerId = setTimeout(scheduleNextMusicStep, stepMs);
       }
@@ -2830,6 +2845,11 @@
         state.mixer = { ...scene.mixer };
         audio.chordIndex = 0;
         audio.stepIndex = 0;
+        audio.stepInBar = 0;
+        audio.barInSong = 0;
+        if (state.melodyPattern === 'auto') {
+          state.currentSongId = SCENE_DEFAULT_SONG[sceneId] || 'sunny';
+        }
 
         document.getElementById('currentSceneTitle').textContent = scene.name;
         document.getElementById('currentSceneDesc').textContent = scene.shortDesc;
@@ -2909,6 +2929,10 @@
       let pipWindow = null;
 
       function getCurrentSongLabel() {
+        if (state.melodyPattern === 'auto') {
+          const curName = MELODY_PATTERN_LABELS[state.currentSongId] || '';
+          return curName ? `おまかせ: ${curName}` : MELODY_PATTERN_LABELS.auto;
+        }
         return MELODY_PATTERN_LABELS[state.melodyPattern] || state.melodyPattern;
       }
 
@@ -3300,9 +3324,17 @@
 
       function selectMelodyPattern(patternId) {
         if (!MELODY_PATTERN_LABELS[patternId]) return;
+        const wasPlaying = state.isPlaying;
         state.melodyPattern = patternId;
-        audio.stepIndex = 0;
-        audio.chordIndex = 0;
+        if (patternId !== 'auto' && SONGS[patternId]) {
+          state.currentSongId = patternId;
+          audio.stepIndex = 0;
+          audio.stepInBar = 0;
+          audio.barInSong = 0;
+          audio.chordIndex = 0;
+        } else if (!state.currentSongId || !SONGS[state.currentSongId]) {
+          state.currentSongId = SCENE_DEFAULT_SONG[state.sceneId] || 'sunny';
+        }
         document.querySelectorAll('.pattern-btn').forEach((b) => {
           const active = b.dataset.pattern === state.melodyPattern;
           const idleTone = PATTERN_IDLE_CLASSES[b.dataset.pattern] || 'bg-slate-100 text-slate-600 hover:bg-slate-200';
@@ -3310,13 +3342,18 @@
             ? 'pattern-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-700 text-white shadow-sm transition cursor-pointer'
             : `pattern-btn px-2.5 py-1 rounded-lg text-xs font-medium ${idleTone} transition cursor-pointer`;
         });
-        if (!state.isPlaying) {
+        if (!wasPlaying) {
           startPlayback();
-        } else {
+        } else if (patternId !== 'auto') {
           clearTimeout(audio.schedulerId);
           scheduleNextMusicStep();
         }
-        showToast(`メロディ: ${MELODY_PATTERN_LABELS[state.melodyPattern] || state.melodyPattern}`);
+        if (patternId === 'auto') {
+          const curLabel = MELODY_PATTERN_LABELS[state.currentSongId] || '';
+          showToast(curLabel ? `おまかせローテ（「${curLabel}」から順番に再生）` : 'おまかせ（ローテ）に切り替えました');
+        } else {
+          showToast(`メロディ: ${MELODY_PATTERN_LABELS[state.melodyPattern] || state.melodyPattern}`);
+        }
         syncMiniPlayerUI();
       }
 
@@ -3439,6 +3476,7 @@
       const initSong = initParams.get('song');
       if (initSong && MELODY_PATTERN_LABELS[initSong]) {
         state.melodyPattern = initSong;
+        if (SONGS[initSong]) state.currentSongId = initSong;
         document.querySelectorAll('.pattern-btn').forEach((b) => {
           const active = b.dataset.pattern === state.melodyPattern;
           const idleTone = PATTERN_IDLE_CLASSES[b.dataset.pattern] || 'bg-slate-100 text-slate-600 hover:bg-slate-200';
@@ -3446,6 +3484,8 @@
             ? 'pattern-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-700 text-white shadow-sm transition cursor-pointer'
             : `pattern-btn px-2.5 py-1 rounded-lg text-xs font-medium ${idleTone} transition cursor-pointer`;
         });
+      } else {
+        state.currentSongId = SCENE_DEFAULT_SONG[state.sceneId] || 'sunny';
       }
       const initVol = Number(initParams.get('vol'));
       if (!Number.isNaN(initVol) && initParams.has('vol')) {
